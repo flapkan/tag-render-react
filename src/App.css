@@ -1,0 +1,26 @@
+#center {
+  display: flex;
+  flex-direction: column;
+  gap: 2em;
+  place-content: center;
+  place-items: center;
+  flex-grow: 1;
+  padding: 0 2em;
+
+  @media (max-width: 1024px) {
+    padding: 32px 20px 24px;
+    gap: 18px;
+  }
+}
+
+textarea {
+  width: 60%;
+  padding: 2em;
+}
+
+p {
+  white-space: pre-line;
+  border: 2px solid var(--border);
+  padding: 2em;
+  border-radius: 5px;
+}

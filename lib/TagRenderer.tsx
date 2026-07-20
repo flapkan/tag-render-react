@@ -1,0 +1,350 @@
+/*
+  tag-renderer-react
+  Copyright (C) 2026 Flapkan Productions
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+import React from "react";
+import type {
+  FallbackTagFunction,
+  TagToRegister,
+  RegisteredTag,
+  RenderedElement,
+  SplitStringWithBraceDepth,
+  SplitTag,
+} from "./types";
+import { nanoid } from "nanoid";
+
+interface TagRendererConfig {
+  tags?: TagToRegister[];
+  fallbackFunction?: FallbackTagFunction;
+}
+
+export class TagRenderer {
+  private openingTagCharacter = "{";
+  private tagStartCharacter = "@";
+  private tagStart = `${this.openingTagCharacter}${this.tagStartCharacter}`;
+  private closingTagCharacter = "}";
+  private paramDelimiterCharacter = "|";
+
+  private tags: Map<string, RegisteredTag> = new Map();
+  private fallbackFunction?: FallbackTagFunction;
+
+  get availableTags() {
+    return Array.from(this.tags.keys());
+  }
+
+  constructor({
+    tags: tagsToRegister,
+    fallbackFunction,
+  }: TagRendererConfig = {}) {
+    tagsToRegister?.forEach((tagToRegister) => {
+      const { tagName, aliases = [] } = tagToRegister;
+      if (this.tags.has(tagName)) {
+        console.warn(
+          `TagRenderer: Tag with name '${tagName}' already registered, not registering duplicate.`,
+        );
+        return;
+      }
+      this.tags.set(tagName, tagToRegister);
+      aliases.forEach((alias) => {
+        if (this.tags.has(alias)) {
+          console.warn(
+            `TagRenderer: Tag with name '${alias}' already registered, not registering alias, original function has been set at ${tagName}.`,
+          );
+          return;
+        }
+        const aliasedTag: TagToRegister = {
+          ...tagToRegister,
+          aliases: [...aliases, tagName],
+        };
+        this.tags.set(alias, aliasedTag);
+      });
+    });
+    this.fallbackFunction = fallbackFunction;
+  }
+
+  private startNewElement = (array: string[], character: string) => {
+    return [...array, character];
+  };
+
+  private appendToLastElement = <T = string,>(
+    array: T[],
+    str: string,
+  ): (T | string)[] => {
+    const lastElement = array.at(-1);
+
+    if (lastElement !== undefined) {
+      return [...array.slice(0, -1), lastElement + str];
+    }
+    return [str];
+  };
+
+  private isTagString = (text: string) =>
+    text.startsWith(this.tagStart) && text.endsWith(this.closingTagCharacter);
+
+  splitByTags = (stringToSplit: string) => {
+    const handleClosingTagCharacter = (
+      array: string[],
+      braceDepth: number,
+      nextCharacter: string,
+    ) => {
+      if (braceDepth === 0) {
+        if (nextCharacter === undefined) {
+          return this.appendToLastElement(array, this.closingTagCharacter);
+        }
+        return this.startNewElement(
+          this.appendToLastElement(array, this.closingTagCharacter),
+          "",
+        );
+      }
+      // If we're not at the lowest tag, don't start a new element
+      return this.appendToLastElement(array, this.closingTagCharacter);
+    };
+
+    const { accumulatedArray, braceDepth } = stringToSplit
+      .split("")
+      .reduce<SplitStringWithBraceDepth>(
+        (
+          { accumulatedArray, braceDepth },
+          character,
+          index,
+          array,
+        ): SplitStringWithBraceDepth => {
+          const nextCharacter = array[index + 1];
+
+          if (character === this.openingTagCharacter) {
+            return {
+              accumulatedArray:
+                braceDepth === 0 && nextCharacter === this.tagStartCharacter
+                  ? this.startNewElement(accumulatedArray, character)
+                  : this.appendToLastElement(accumulatedArray, character),
+              braceDepth: braceDepth + 1,
+            };
+          }
+
+          if (character === this.closingTagCharacter) {
+            const newBraceDepth = braceDepth - 1;
+            return {
+              accumulatedArray: handleClosingTagCharacter(
+                accumulatedArray,
+                newBraceDepth,
+                nextCharacter,
+              ),
+              braceDepth: newBraceDepth,
+            };
+          }
+
+          return {
+            accumulatedArray: this.appendToLastElement(
+              accumulatedArray,
+              character,
+            ),
+            braceDepth,
+          };
+        },
+        { accumulatedArray: [], braceDepth: 0 },
+      );
+    if (braceDepth > 0) {
+      console.warn("Unclosed braces");
+    }
+    return accumulatedArray.map((element) =>
+      this.isTagString(element) ? this.splitTag(element) : element,
+    );
+  };
+
+  splitTag = (tagString: string): SplitTag => {
+    if (!this.isTagString(tagString)) {
+      throw new Error("Attempting to split non-tag");
+    }
+    const withoutBraces = tagString.slice(1, -1);
+    const firstSpace = withoutBraces.indexOf(" ");
+    if (firstSpace === -1) {
+      return {
+        name: withoutBraces.slice(1),
+        renderedParams: [],
+        normalisedParams: [],
+        tagString: tagString,
+      };
+    }
+    const paramsString = withoutBraces.slice(firstSpace + 1);
+    const tagParams = this.splitTagParams(paramsString);
+
+    return {
+      name: withoutBraces.slice(1, firstSpace),
+      renderedParams: tagParams,
+      normalisedParams: tagParams.map(this.normaliseParam),
+      tagString: tagString,
+    };
+  };
+
+  private normaliseParam = (param: string) => {
+    return param
+      .toLowerCase()
+      .trim()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  };
+
+  private splitTagParams = (paramString: string) => {
+    const { accumulatedArray } = paramString
+      .split("")
+      .reduce<SplitStringWithBraceDepth>(
+        (
+          { accumulatedArray, braceDepth },
+          character,
+        ): SplitStringWithBraceDepth => {
+          if (character === this.openingTagCharacter) {
+            return {
+              accumulatedArray: this.appendToLastElement(
+                accumulatedArray,
+                character,
+              ),
+              braceDepth: braceDepth + 1,
+            };
+          }
+          if (character === this.closingTagCharacter) {
+            return {
+              accumulatedArray: this.appendToLastElement(
+                accumulatedArray,
+                character,
+              ),
+              braceDepth: braceDepth - 1,
+            };
+          }
+          if (character === this.paramDelimiterCharacter && braceDepth === 0) {
+            return {
+              accumulatedArray: this.startNewElement(accumulatedArray, ""),
+              braceDepth,
+            };
+          }
+
+          return {
+            accumulatedArray: this.appendToLastElement(
+              accumulatedArray,
+              character,
+            ),
+            braceDepth,
+          };
+        },
+        { accumulatedArray: [], braceDepth: 0 },
+      );
+    return accumulatedArray;
+  };
+
+  private renderTagParams = (params: string[]) =>
+    params.flatMap((element) => {
+      if (element.includes(this.tagStart)) {
+        return this.renderToArray(element);
+      }
+      return element;
+    });
+
+  private normaliseParams = (params: RenderedElement[]): RenderedElement[] =>
+    params.map((element) => {
+      if (typeof element === "string") {
+        return this.normaliseParam(element);
+      }
+      return element;
+    });
+
+  private processTag = ({
+    name,
+    renderedParams: paramsIn,
+    tagString,
+  }: SplitTag) => {
+    const registeredFunction = this.tags.get(name);
+
+    if (!registeredFunction) {
+      if (!this.fallbackFunction) {
+        return tagString;
+      }
+      const params = this.renderTagParams(paramsIn);
+      const normalisedParams = this.normaliseParams(params);
+      const value = this.fallbackFunction({
+        rendered: params,
+        normalised: normalisedParams,
+      });
+      if (value === undefined) {
+        return tagString;
+      }
+      return value;
+    }
+
+    const { func, renderParams = true } = registeredFunction;
+
+    const renderedTagParams = renderParams
+      ? this.renderTagParams(paramsIn)
+      : paramsIn;
+    const normalisedParams = this.normaliseParams(renderedTagParams);
+    const value = func({
+      rendered: renderedTagParams,
+      normalised: normalisedParams,
+    });
+
+    if (value === undefined) {
+      return tagString;
+    }
+
+    return value;
+  };
+
+  private substituteTags = (
+    splitArray: (string | SplitTag)[],
+  ): RenderedElement[] => {
+    return splitArray.map((element) => {
+      if (typeof element !== "string") {
+        return this.processTag(element);
+      }
+      return element;
+    });
+  };
+
+  private combineAdjacentStrings = (
+    elements: RenderedElement[],
+  ): RenderedElement[] => {
+    return elements.reduce<RenderedElement[]>((accumulator, currentElement) => {
+      if (typeof currentElement === "string") {
+        const lastElement = accumulator.at(-1);
+        if (typeof lastElement === "string") {
+          return this.appendToLastElement(accumulator, currentElement);
+        }
+      }
+      return [...accumulator, currentElement];
+    }, []);
+  };
+
+  private renderToArray = (text: string) => {
+    const textSplitByTags = this.splitByTags(text);
+    const substitutedArray = this.substituteTags(textSplitByTags);
+    return this.combineAdjacentStrings(substitutedArray);
+  };
+
+  private wrapWithKey = (element: RenderedElement) => {
+    if (typeof element !== "string") {
+      return <React.Fragment key={nanoid()}>{element}</React.Fragment>;
+    }
+    return element;
+  };
+
+  render = (text: string) => {
+    const rendered = this.renderToArray(text);
+
+    if (rendered.length === 1 && typeof rendered[0] === "string") {
+      return rendered[0];
+    }
+    return <>{...rendered.map(this.wrapWithKey)}</>;
+  };
+}
