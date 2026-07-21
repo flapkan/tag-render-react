@@ -2,12 +2,12 @@ import type React from "react";
 
 export type RenderedElement = React.ReactElement | string;
 
-type TagFunctionParams = {
-  rendered: RenderedElement[];
-  normalised: RenderedElement[];
+type TagFunctionParamsObject = {
+  params: RenderedElement[];
+  normalisedParams: string[];
 };
 export type TagFunction = (
-  params: TagFunctionParams,
+  paramsObject: TagFunctionParamsObject,
 ) => RenderedElement | undefined;
 
 export interface RegisteredTag {
@@ -28,7 +28,7 @@ export interface SplitStringWithBraceDepth {
 
 export interface SplitTag {
   name: string;
-  renderedParams: string[];
+  params: string[];
   normalisedParams: string[];
   tagString: string;
 }

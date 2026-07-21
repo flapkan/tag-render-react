@@ -1,6 +1,6 @@
 {
   "name": "@flapkan/tag-render-react",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "type": "module",
   "license": "GPL-3.0-only",
   "files": [
@@ -40,7 +40,8 @@
     "typecheck": "tsc -b --noEmit",
     "check": "pnpm lint && pnpm typecheck",
     "test": "vitest",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "publish": "pnpm build && npm publish --access public"
   },
   "dependencies": {
     "nanoid": "^5.1.14",

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, type Mock } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TagRenderer } from "./TagRenderer";
 import type {
   FallbackTagFunction,
@@ -7,16 +7,17 @@ import type {
   SplitTag,
 } from "./types";
 import { render, within } from "@testing-library/react";
+import { NORMALISED_REACT_ELEMENT_STRING } from "./constants";
 
 const boldTextTag: TagToRegister = {
   tagName: "boldText",
-  func: ({ rendered }) => `B(${rendered.join()})B`,
+  func: ({ params }) => `B(${params.join()})B`,
   aliases: ["bT"],
 };
 
 const boldReactTag: TagToRegister = {
   tagName: "bold",
-  func: ({ rendered }) => <b>{...rendered}</b>,
+  func: ({ params }) => <b>{...params}</b>,
   aliases: ["b"],
 };
 
@@ -31,7 +32,7 @@ describe("TagRenderer", () => {
         "Hello ",
         {
           name: "b",
-          renderedParams: ["World"],
+          params: ["World"],
           normalisedParams: ["world"],
           tagString: "{@b World}",
         },
@@ -52,21 +53,21 @@ describe("TagRenderer", () => {
         "Hello ",
         {
           name: "b",
-          renderedParams: ["World"],
+          params: ["World"],
           normalisedParams: ["world"],
           tagString: "{@b World}",
         },
         ". My Proficiency Bonus is ",
         {
           name: "prof",
-          renderedParams: [],
+          params: [],
           normalisedParams: [],
           tagString: "{@prof}",
         },
         " and words are ",
         {
           name: "concat",
-          renderedParams: ["one", "two"],
+          params: ["one", "two"],
           normalisedParams: ["one", "two"],
           tagString: "{@concat one|two}",
         },
@@ -87,7 +88,7 @@ describe("TagRenderer", () => {
         "Hello ",
         {
           name: "b",
-          renderedParams: ["{@mod constitution}"],
+          params: ["{@mod constitution}"],
           normalisedParams: ["{@mod constitution}"],
           tagString: "{@b {@mod constitution}}",
         },
@@ -106,14 +107,14 @@ describe("TagRenderer", () => {
         "1 + max(1, ",
         {
           name: "mod",
-          renderedParams: ["charisma"],
+          params: ["charisma"],
           normalisedParams: ["charisma"],
           tagString: "{@mod charisma}",
         },
         ") + ",
         {
           name: "classLevel",
-          renderedParams: ["sorcerer"],
+          params: ["sorcerer"],
           normalisedParams: ["sorcerer"],
           tagString: "{@classLevel sorcerer}",
         },
@@ -130,7 +131,7 @@ describe("TagRenderer", () => {
       const tag = "{@prof}";
       const expected: SplitTag = {
         name: "prof",
-        renderedParams: [],
+        params: [],
         normalisedParams: [],
         tagString: tag,
       };
@@ -143,7 +144,7 @@ describe("TagRenderer", () => {
       const tag = "{@score wisdom}";
       const expected: SplitTag = {
         name: "score",
-        renderedParams: ["wisdom"],
+        params: ["wisdom"],
         normalisedParams: ["wisdom"],
         tagString: tag,
       };
@@ -156,7 +157,7 @@ describe("TagRenderer", () => {
       const tag = "{@score    wisdom   }";
       const expected: SplitTag = {
         name: "score",
-        renderedParams: ["   wisdom   "],
+        params: ["   wisdom   "],
         normalisedParams: ["wisdom"],
         tagString: tag,
       };
@@ -169,7 +170,7 @@ describe("TagRenderer", () => {
       const tag = "{@score čöñşťíťùțǐòń}";
       const expected: SplitTag = {
         name: "score",
-        renderedParams: ["čöñşťíťùțǐòń"],
+        params: ["čöñşťíťùțǐòń"],
         normalisedParams: ["constitution"],
         tagString: tag,
       };
@@ -182,7 +183,7 @@ describe("TagRenderer", () => {
       const tag = "{@source PHB|123}";
       const expected: SplitTag = {
         name: "source",
-        renderedParams: ["PHB", "123"],
+        params: ["PHB", "123"],
         normalisedParams: ["phb", "123"],
         tagString: tag,
       };
@@ -242,8 +243,8 @@ describe("TagRenderer", () => {
 
       expect(value).toBe(expectedValue);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
       expect(oneDuplicate.func).not.toHaveBeenCalled();
     });
@@ -275,12 +276,12 @@ describe("TagRenderer", () => {
 
       expect(value).toBe(expectedValue);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
       expect(twoWithAlias.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
     });
   });
@@ -339,8 +340,8 @@ describe("TagRenderer", () => {
         tagName: "join",
         func: vi
           .fn()
-          .mockImplementation(({ rendered }: { rendered: RenderedElement[] }) =>
-            rendered.join(", "),
+          .mockImplementation(({ params }: { params: RenderedElement[] }) =>
+            params.join(", "),
           ),
       };
 
@@ -353,20 +354,20 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
       expect(two.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
       expect(three.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
       expect(join.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: ["1", "2", "3"],
-        normalised: ["1", "2", "3"],
+        params: ["1", "2", "3"],
+        normalisedParams: ["1", "2", "3"],
       });
     });
 
@@ -387,8 +388,8 @@ describe("TagRenderer", () => {
         tagName: "join",
         func: vi
           .fn()
-          .mockImplementation(({ rendered }: { rendered: RenderedElement[] }) =>
-            rendered.join(", "),
+          .mockImplementation(({ params }: { params: RenderedElement[] }) =>
+            params.join(", "),
           ),
         renderParams: false,
       };
@@ -405,17 +406,15 @@ describe("TagRenderer", () => {
       expect(two.func).not.toHaveBeenCalled();
       expect(three.func).not.toHaveBeenCalled();
       expect(join.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: ["{@one}", "{@two}", "{@three}"],
-        normalised: ["{@one}", "{@two}", "{@three}"],
+        params: ["{@one}", "{@two}", "{@three}"],
+        normalisedParams: ["{@one}", "{@two}", "{@three}"],
       });
     });
 
     it("should call fallback function if unknown tag render attempted", () => {
       const fallback: FallbackTagFunction = vi
         .fn()
-        .mockImplementation(
-          ({ rendered }) => `Fallback: ${rendered.join(", ")}`,
-        );
+        .mockImplementation(({ params }) => `Fallback: ${params.join(", ")}`);
 
       const one: TagToRegister = {
         tagName: "one",
@@ -438,8 +437,8 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
       expect(fallback).toHaveBeenCalledExactlyOnceWith({
-        rendered: ["1", "2"],
-        normalised: ["1", "2"],
+        params: ["1", "2"],
+        normalisedParams: ["1", "2"],
       });
     });
 
@@ -449,8 +448,8 @@ describe("TagRenderer", () => {
         func: vi
           .fn()
           .mockImplementation(
-            ({ rendered, normalised }) =>
-              `${rendered[0]}/${normalised[0]}-${rendered[1]}/${normalised[1]}`,
+            ({ params, normalisedParams }) =>
+              `${params[0]}/${normalisedParams[0]}-${params[1]}/${normalisedParams[1]}`,
           ),
       };
       const one: TagToRegister = {
@@ -469,26 +468,27 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
       expect(score.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: ["čöñşťíťùțǐòń", "1"],
-        normalised: ["constitution", "1"],
+        params: ["čöñşťíťùțǐòń", "1"],
+        normalisedParams: ["constitution", "1"],
       });
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
     });
 
     it("should normalise params as expected with React components", () => {
-      const scoreFuncMock: Mock<TagToRegister["func"]> = vi
-        .fn()
-        .mockImplementation(({ normalised }) => <>{...normalised}</>);
       const score: TagToRegister = {
         tagName: "score",
-        func: scoreFuncMock,
+        func: vi
+          .fn()
+          .mockImplementation(({ normalisedParams }) => (
+            <>{...normalisedParams}</>
+          )),
       };
       const bold: TagToRegister = {
         tagName: "bold",
-        func: ({ rendered }) => <b>{...rendered}</b>,
+        func: ({ params: params }) => <b>{...params}</b>,
         aliases: ["b"],
       };
       const one: TagToRegister = {
@@ -504,25 +504,31 @@ describe("TagRenderer", () => {
 
       renderer.render(text);
 
-      expect(score.func).toHaveBeenCalledOnce();
-      expect(scoreFuncMock.mock.calls[0][0].rendered[0]).toBe("čöñşťíťùțǐòń");
-      expect(scoreFuncMock.mock.calls[0][0].normalised[0]).toBe("constitution");
-
-      expect(typeof scoreFuncMock.mock.calls[0][0].rendered[1]).not.toBe(
-        "string",
-      );
-      expect(typeof scoreFuncMock.mock.calls[0][0].normalised[1]).not.toBe(
-        "string",
-      );
+      expect(score.func).toHaveBeenCalledExactlyOnceWith({
+        params: [
+          "čöñşťíťùțǐòń",
+          expect.objectContaining({
+            $$typeof: Symbol.for("react.transitional.element"),
+          }),
+          "1",
+        ],
+        normalisedParams: [
+          "constitution",
+          NORMALISED_REACT_ELEMENT_STRING,
+          "1",
+        ],
+      });
 
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        rendered: [],
-        normalised: [],
+        params: [],
+        normalisedParams: [],
       });
     });
 
     it("should return tag string if tag function returns undefined", () => {
-      const mockFunction: TagToRegister["func"] = ({ normalised }) => {
+      const mockFunction: TagToRegister["func"] = ({
+        normalisedParams: normalised,
+      }) => {
         if (normalised[0] === "1") {
           return "1";
         }
@@ -545,12 +551,12 @@ describe("TagRenderer", () => {
       expect(actual).toBe(expected);
       expect(one.func).toHaveBeenCalledTimes(2);
       expect(one.func).toHaveBeenNthCalledWith(1, {
-        rendered: ["1"],
-        normalised: ["1"],
+        params: ["1"],
+        normalisedParams: ["1"],
       });
       expect(one.func).toHaveBeenNthCalledWith(2, {
-        rendered: ["2"],
-        normalised: ["2"],
+        params: ["2"],
+        normalisedParams: ["2"],
       });
     });
 

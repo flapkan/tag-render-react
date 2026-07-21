@@ -4,18 +4,18 @@ import { TagRenderer } from "../lib/TagRenderer";
 
 const tagRenderer = new TagRenderer({
   tags: [
-    { tagName: "code", func: ({ rendered }) => <code>{...rendered}</code> },
+    { tagName: "code", func: ({ params }) => <code>{...params}</code> },
     {
       tagName: "bold",
-      func: ({ rendered }) => <b>{...rendered}</b>,
+      func: ({ params }) => <b>{...params}</b>,
       aliases: ["b"],
     },
     {
       tagName: "italics",
-      func: ({ rendered }) => <i>{...rendered}</i>,
+      func: ({ params }) => <i>{...params}</i>,
       aliases: ["i"],
     },
-    { tagName: "join", func: ({ rendered }) => rendered.join(", ") },
+    { tagName: "join", func: ({ params }) => params.join(", ") },
   ],
 });
 

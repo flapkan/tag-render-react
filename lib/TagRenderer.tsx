@@ -26,6 +26,7 @@ import type {
   SplitTag,
 } from "./types";
 import { nanoid } from "nanoid";
+import { NORMALISED_REACT_ELEMENT_STRING } from "./constants";
 
 interface TagRendererConfig {
   tags?: TagToRegister[];
@@ -174,7 +175,7 @@ export class TagRenderer {
     if (firstSpace === -1) {
       return {
         name: withoutBraces.slice(1),
-        renderedParams: [],
+        params: [],
         normalisedParams: [],
         tagString: tagString,
       };
@@ -184,8 +185,8 @@ export class TagRenderer {
 
     return {
       name: withoutBraces.slice(1, firstSpace),
-      renderedParams: tagParams,
-      normalisedParams: tagParams.map(this.normaliseParam),
+      params: tagParams,
+      normalisedParams: this.normaliseParams(tagParams),
       tagString: tagString,
     };
   };
@@ -252,19 +253,15 @@ export class TagRenderer {
       return element;
     });
 
-  private normaliseParams = (params: RenderedElement[]): RenderedElement[] =>
+  private normaliseParams = (params: RenderedElement[]): string[] =>
     params.map((element) => {
       if (typeof element === "string") {
         return this.normaliseParam(element);
       }
-      return element;
+      return NORMALISED_REACT_ELEMENT_STRING;
     });
 
-  private processTag = ({
-    name,
-    renderedParams: paramsIn,
-    tagString,
-  }: SplitTag) => {
+  private processTag = ({ name, params: paramsIn, tagString }: SplitTag) => {
     const registeredFunction = this.tags.get(name);
 
     if (!registeredFunction) {
@@ -274,8 +271,8 @@ export class TagRenderer {
       const params = this.renderTagParams(paramsIn);
       const normalisedParams = this.normaliseParams(params);
       const value = this.fallbackFunction({
-        rendered: params,
-        normalised: normalisedParams,
+        params,
+        normalisedParams,
       });
       if (value === undefined) {
         return tagString;
@@ -290,8 +287,8 @@ export class TagRenderer {
       : paramsIn;
     const normalisedParams = this.normaliseParams(renderedTagParams);
     const value = func({
-      rendered: renderedTagParams,
-      normalised: normalisedParams,
+      params: renderedTagParams,
+      normalisedParams,
     });
 
     if (value === undefined) {
