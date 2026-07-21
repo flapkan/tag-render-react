@@ -1,8 +1,14 @@
 {
-  "name": "tag-render-react",
-  "private": true,
+  "name": "@flapkan/tag-render-react",
   "version": "1.0.0",
   "type": "module",
+  "license": "GPL-3.0-only",
+  "files": [
+    "dist",
+    "lib",
+    "src",
+    "LICENSE"
+  ],
   "exports": {
     ".": {
       "types": "./dist/TagRenderReact.d.ts",
@@ -19,7 +25,6 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@microsoft/api-extractor": "^7.58.9",
     "nanoid": "^5.1.14",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
