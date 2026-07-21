@@ -1,6 +1,6 @@
 {
   "name": "@flapkan/tag-render-react",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "license": "GPL-3.0-only",
   "files": [
@@ -8,6 +8,25 @@
     "lib",
     "LICENSE"
   ],
+  "description": "Renders text, interpreting tags as strings or React components",
+  "keywords": [
+    "react",
+    "render",
+    "tags",
+    "replace"
+  ],
+  "author": {
+    "name": "Smashman",
+    "url": "https://github.com/Smashman"
+  },
+  "homepage": "https://github.com/flapkan/tag-render-react",
+  "bugs": {
+    "url": "https://github.com/flapkan/tag-render-react/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flapkan/tag-render-react.git"
+  },
   "exports": {
     ".": {
       "types": "./dist/TagRenderReact.d.ts",
