@@ -80,7 +80,7 @@ export class TagRenderer {
     return [...array, character];
   };
 
-  private appendToLastElement = <T = string,>(
+  private appendToLastElement = <T extends RenderedElement = string>(
     array: T[],
     str: string,
   ): (T | string)[] => {
