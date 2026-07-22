@@ -261,10 +261,20 @@ export class TagRenderer {
       return NORMALISED_REACT_ELEMENT_STRING;
     });
 
-  private processTag = ({ name, params: paramsIn, tagString }: SplitTag) => {
-    const registeredFunction = this.tags.get(name);
+  private returnTagStringIfUndefined = (
+    value: RenderedElement | undefined,
+    tagString: string,
+  ) => {
+    if (value === undefined) {
+      return tagString;
+    }
+    return value;
+  };
 
-    if (!registeredFunction) {
+  private processTag = ({ name, params: paramsIn, tagString }: SplitTag) => {
+    const registeredTag = this.tags.get(name);
+
+    if (!registeredTag) {
       if (!this.fallbackFunction) {
         return tagString;
       }
@@ -274,28 +284,20 @@ export class TagRenderer {
         params,
         normalisedParams,
       });
-      if (value === undefined) {
-        return tagString;
-      }
-      return value;
+      return this.returnTagStringIfUndefined(value, tagString);
     }
 
-    const { func, renderParams = true } = registeredFunction;
-
-    const renderedTagParams = renderParams
-      ? this.renderTagParams(paramsIn)
-      : paramsIn;
-    const normalisedParams = this.normaliseParams(renderedTagParams);
-    const value = func({
-      params: renderedTagParams,
-      normalisedParams,
-    });
-
-    if (value === undefined) {
-      return tagString;
+    if (registeredTag.renderParams === false) {
+      const params = paramsIn;
+      const normalisedParams = this.normaliseParams(params);
+      const value = registeredTag.func({ params, normalisedParams });
+      return this.returnTagStringIfUndefined(value, tagString);
     }
 
-    return value;
+    const params = this.renderTagParams(paramsIn);
+    const normalisedParams = this.normaliseParams(params);
+    const value = registeredTag.func({ params, normalisedParams });
+    return this.returnTagStringIfUndefined(value, tagString);
   };
 
   private substituteTags = (

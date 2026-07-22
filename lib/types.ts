@@ -2,20 +2,33 @@ import type React from "react";
 
 export type RenderedElement = React.ReactElement | string;
 
-type TagFunctionParamsObject = {
-  params: RenderedElement[];
+interface TagFunctionParamsObject<
+  P extends RenderedElement | string = RenderedElement,
+> {
+  params: P[];
   normalisedParams: string[];
-};
-export type TagFunction = (
-  paramsObject: TagFunctionParamsObject,
-) => RenderedElement | undefined;
+}
+export type TagFunction<P extends RenderedElement | string = RenderedElement> =
+  (paramsObject: TagFunctionParamsObject<P>) => RenderedElement | undefined;
 
-export interface RegisteredTag {
+interface RegisteredTagCommonProperties {
   tagName: string;
-  func: TagFunction;
-  renderParams?: boolean;
   aliases?: string[];
 }
+
+interface RegisteredTagWithRenderedParams extends RegisteredTagCommonProperties {
+  func: TagFunction<RenderedElement>;
+  renderParams?: true;
+}
+
+interface RegisteredTagUnrenderedParams extends RegisteredTagCommonProperties {
+  func: TagFunction<string>;
+  renderParams: false;
+}
+
+export type RegisteredTag =
+  | RegisteredTagWithRenderedParams
+  | RegisteredTagUnrenderedParams;
 
 export type FallbackTagFunction = TagFunction;
 

@@ -3,8 +3,8 @@ import { TagRenderer } from "./TagRenderer";
 import type {
   FallbackTagFunction,
   TagToRegister,
-  RenderedElement,
   SplitTag,
+  TagFunction,
 } from "./types";
 import { render, within } from "@testing-library/react";
 import { NORMALISED_REACT_ELEMENT_STRING } from "./constants";
@@ -326,23 +326,21 @@ describe("TagRenderer", () => {
     it("should call tags with expected parameters", () => {
       const one: TagToRegister = {
         tagName: "one",
-        func: vi.fn().mockReturnValue("1"),
+        func: vi.fn<TagFunction>().mockReturnValue("1"),
       };
       const two: TagToRegister = {
         tagName: "two",
-        func: vi.fn().mockReturnValue("2"),
+        func: vi.fn<TagFunction>().mockReturnValue("2"),
       };
       const three: TagToRegister = {
         tagName: "three",
-        func: vi.fn().mockReturnValue("3"),
+        func: vi.fn<TagFunction>().mockReturnValue("3"),
       };
       const join: TagToRegister = {
         tagName: "join",
         func: vi
-          .fn()
-          .mockImplementation(({ params }: { params: RenderedElement[] }) =>
-            params.join(", "),
-          ),
+          .fn<TagFunction>()
+          .mockImplementation(({ params }) => params.join(", ")),
       };
 
       const renderer = new TagRenderer({ tags: [one, two, three, join] });
@@ -387,10 +385,8 @@ describe("TagRenderer", () => {
       const join: TagToRegister = {
         tagName: "join",
         func: vi
-          .fn()
-          .mockImplementation(({ params }: { params: RenderedElement[] }) =>
-            params.join(", "),
-          ),
+          .fn<TagFunction<string>>()
+          .mockImplementation(({ params }) => params.join(", ")),
         renderParams: false,
       };
 
@@ -526,17 +522,15 @@ describe("TagRenderer", () => {
     });
 
     it("should return tag string if tag function returns undefined", () => {
-      const mockFunction: TagToRegister["func"] = ({
-        normalisedParams: normalised,
-      }) => {
-        if (normalised[0] === "1") {
+      const mockFunction: TagFunction = ({ normalisedParams }) => {
+        if (normalisedParams[0] === "1") {
           return "1";
         }
         return;
       };
       const one: TagToRegister = {
         tagName: "one",
-        func: vi.fn().mockImplementation(mockFunction),
+        func: vi.fn<TagFunction>().mockImplementation(mockFunction),
       };
 
       const renderer = new TagRenderer({
