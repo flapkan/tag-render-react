@@ -16,7 +16,7 @@ const boldTag = {
 
 ```ts
 const tagRenderer = new TagRenderer({
-  functions: [boldTag],
+  tags: [boldTag],
 });
 ```
 

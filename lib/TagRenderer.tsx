@@ -63,7 +63,7 @@ export class TagRenderer {
       aliases.forEach((alias) => {
         if (this.tags.has(alias)) {
           console.warn(
-            `TagRenderer: Tag with name '${alias}' already registered, not registering alias, original function has been set at ${tagName}.`,
+            `TagRenderer: Tag with name '${alias}' already registered, not registering alias, original tag has been set at ${tagName}.`,
           );
           return;
         }
