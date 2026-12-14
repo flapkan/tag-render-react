@@ -2,11 +2,12 @@
   "name": "@flapkan/tag-render-react",
   "version": "1.1.2",
   "type": "module",
-  "license": "GPL-3.0-only",
+  "license": "GPL-3.0-or-later",
   "files": [
     "dist",
     "lib",
-    "LICENSE"
+    "LICENSE",
+    "!lib/**/*.test.tsx"
   ],
   "description": "Renders text, interpreting tags as strings or React components",
   "keywords": [
@@ -41,13 +42,14 @@
     "check": "pnpm lint && pnpm typecheck",
     "test": "vitest",
     "coverage": "vitest run --coverage",
-    "build-publish": "pnpm build && pnpm publish --access public"
+    "build-publish": "pnpm check && pnpm vitest run && pnpm build && pnpm publish --access public"
   },
-  "dependencies": {
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6"
+  "peerDependencies": {
+    "react": "^19.0.0"
   },
   "devDependencies": {
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
     "@babel/core": "^7.29.0",
     "@eslint/js": "^10.0.1",
     "@rolldown/plugin-babel": "^0.2.3",
