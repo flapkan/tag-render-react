@@ -566,5 +566,57 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
     });
+
+    it("should preserve rendered elements when re-rendering the same text", () => {
+      const error = vi.spyOn(console, "error");
+
+      const renderer = new TagRenderer({
+        tags: [{ tagName: "input", func: () => <input /> }, boldReactTag],
+      });
+      const text = "Name: {@input} {@b test text}";
+
+      const { getByRole, rerender } = render(renderer.render(text));
+      const inputBefore = getByRole("textbox");
+
+      rerender(renderer.render(text));
+
+      expect(getByRole("textbox")).toBe(inputBefore);
+      // React logs an error if children are missing keys
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it("should preserve elements keyed by their tag function when text changes", () => {
+      const error = vi.spyOn(console, "error");
+
+      const renderer = new TagRenderer({
+        tags: [
+          {
+            tagName: "input",
+            renderParams: false,
+            func: ({ params: [label] }) => (
+              <input key={`input-${label}`} aria-label={label} />
+            ),
+          },
+        ],
+      });
+
+      const { getByLabelText, queryByLabelText, rerender } = render(
+        renderer.render("{@input a} {@input b}"),
+      );
+      const inputBefore = getByLabelText("b");
+
+      // Removing an earlier tag
+      rerender(renderer.render("{@input b}"));
+      expect(queryByLabelText("a")).not.toBeInTheDocument();
+      expect(getByLabelText("b")).toBe(inputBefore);
+
+      // Adding text before the tag
+      rerender(renderer.render("Name: {@input b}"));
+      expect(getByLabelText("b")).toBe(inputBefore);
+
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
   });
 });

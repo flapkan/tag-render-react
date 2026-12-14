@@ -16,7 +16,6 @@
   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import React from "react";
 import type {
   FallbackTagFunction,
   TagToRegister,
@@ -25,7 +24,6 @@ import type {
   SplitStringWithBraceDepth,
   SplitTag,
 } from "./types";
-import { nanoid } from "nanoid";
 import { NORMALISED_REACT_ELEMENT_STRING } from "./constants";
 
 interface TagRendererConfig {
@@ -331,19 +329,12 @@ export class TagRenderer {
     return this.combineAdjacentStrings(substitutedArray);
   };
 
-  private wrapWithKey = (element: RenderedElement) => {
-    if (typeof element !== "string") {
-      return <React.Fragment key={nanoid()}>{element}</React.Fragment>;
-    }
-    return element;
-  };
-
   render = (text: string) => {
     const rendered = this.renderToArray(text);
 
     if (rendered.length === 1 && typeof rendered[0] === "string") {
       return rendered[0];
     }
-    return <>{...rendered.map(this.wrapWithKey)}</>;
+    return <>{...rendered}</>;
   };
 }
