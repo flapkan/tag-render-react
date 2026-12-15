@@ -29,6 +29,7 @@ import type {
 import {
   DEFAULT_TAG_SYNTAX,
   NORMALISED_REACT_ELEMENT_STRING,
+  TAG_NAME_PATTERN,
 } from "./constants";
 
 interface TagRendererConfig {
@@ -72,6 +73,7 @@ export class TagRenderer {
   private readonly tagStart: string;
   private readonly closingTagCharacter: string;
   private readonly paramDelimiterCharacter: string;
+  private readonly tagNameRegexp: RegExp;
 
   private tags: Map<string, RegisteredTag> = new Map();
   private fallbackFunction?: FallbackTagFunction;
@@ -101,23 +103,38 @@ export class TagRenderer {
     validateSyntax(syntax);
     this.openingTagCharacter = syntax.openingTagCharacter;
     this.tagStartCharacter = syntax.tagStartCharacter;
-    this.tagStart = `${syntax.openingTagCharacter}${syntax.tagStartCharacter}`;
     this.closingTagCharacter = syntax.closingTagCharacter;
     this.paramDelimiterCharacter = syntax.paramDelimiterCharacter;
 
+    this.tagStart = `${syntax.openingTagCharacter}${syntax.tagStartCharacter}`;
+
+    this.tagNameRegexp = new RegExp(`^${TAG_NAME_PATTERN}$`);
+
     tagsToRegister?.forEach((tagToRegister) => {
       const { tagName, aliases = [] } = tagToRegister;
+      if (!this.tagNameRegexp.test(tagName)) {
+        console.error(
+          `TagRenderer: Tag with name '${tagName}' contains invalid characters. Tag names may only contain letters, digits, - and _. Not registering tag or its aliases.`,
+        );
+        return;
+      }
       if (this.tags.has(tagName)) {
         console.error(
-          `TagRenderer: Tag with name '${tagName}' already registered, not registering duplicate.`,
+          `TagRenderer: Tag with name '${tagName}' already registered. Not registering tag or its aliases.`,
         );
         return;
       }
       this.tags.set(tagName, tagToRegister);
       aliases.forEach((alias) => {
+        if (!this.tagNameRegexp.test(alias)) {
+          console.warn(
+            `TagRenderer: Tag with name '${tagName}' is trying to register alias '${alias}', however the alias contains invalid characters. Tag names may only contain letters, digits, - and _. Not registering this alias. The original tag has still been registered.`,
+          );
+          return;
+        }
         if (this.tags.has(alias)) {
           console.warn(
-            `TagRenderer: Tag with name '${alias}' already registered, not registering alias, original tag has been set at '${tagName}'.`,
+            `TagRenderer: Tag with name '${tagName}' is trying to register alias '${alias}'. This clashes with an existing tag definition and is not being registered. The original tag has still been registered.`,
           );
           return;
         }

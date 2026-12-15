@@ -319,8 +319,11 @@ describe("TagRenderer", () => {
         normalisedParams: [],
       });
       expect(oneDuplicate.func).not.toHaveBeenCalled();
+
+      expect(error).toHaveBeenCalledOnce();
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("name 'one'"));
       expect(error).toHaveBeenCalledWith(
-        "TagRenderer: Tag with name 'one' already registered, not registering duplicate.",
+        expect.stringContaining("already registered"),
       );
     });
 
@@ -360,8 +363,50 @@ describe("TagRenderer", () => {
         params: [],
         normalisedParams: [],
       });
+
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("alias 'one'"));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("clashes"));
+    });
+
+    it("should not register tag that has name that contains invalid characters", () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const badTag: TagToRegister = {
+        tagName: "A bad tag name",
+        func: vi.fn(),
+      };
+
+      const renderer = new TagRenderer({ tags: [badTag] });
+
+      expect(renderer.availableTags).toEqual([]);
+
+      expect(error).toHaveBeenCalledOnce();
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("'A bad tag name'"),
+      );
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("invalid characters"),
+      );
+    });
+
+    it("should not register alias that has name that contains invalid characters", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      const badAlias: TagToRegister = {
+        tagName: "goodName",
+        func: vi.fn(),
+        aliases: ["bad alias"],
+      };
+
+      const renderer = new TagRenderer({ tags: [badAlias] });
+
+      expect(renderer.availableTags).toEqual(["goodName"]);
+
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("'bad alias'"));
       expect(warn).toHaveBeenCalledWith(
-        "TagRenderer: Tag with name 'one' already registered, not registering alias, original tag has been set at 'two'.",
+        expect.stringContaining("invalid characters"),
       );
     });
   });
