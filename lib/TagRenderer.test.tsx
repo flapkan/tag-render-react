@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TagRenderer } from "./TagRenderer";
 import type {
   FallbackTagFunction,
@@ -185,6 +185,19 @@ describe("TagRenderer", () => {
         name: "source",
         params: ["PHB", "123"],
         normalisedParams: ["phb", "123"],
+        tagString: tag,
+      };
+      const actual = renderer.splitTag(tag);
+
+      expect(actual).toEqual(expected);
+    });
+
+    it("should return expected object with empty first parameter", () => {
+      const tag = "{@show |a}";
+      const expected: SplitTag = {
+        name: "show",
+        params: ["", "a"],
+        normalisedParams: ["", "a"],
         tagString: tag,
       };
       const actual = renderer.splitTag(tag);

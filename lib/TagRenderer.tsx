@@ -239,7 +239,7 @@ export class TagRenderer {
             braceDepth,
           };
         },
-        { accumulatedArray: [], braceDepth: 0 },
+        { accumulatedArray: [""], braceDepth: 0 },
       );
     return accumulatedArray;
   };
