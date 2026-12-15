@@ -123,6 +123,63 @@ describe("TagRenderer", () => {
 
       expect(actual).toEqual(expected);
     });
+
+    it("should not increase braceDepth unless a tag is actually starting", () => {
+      const string = "an open brace { and then a {@tag}";
+
+      const expected: (string | SplitTag)[] = [
+        "an open brace { and then a ",
+        { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
+      ];
+
+      const actual = renderer.splitByTags(string);
+
+      expect(actual).toEqual(expected);
+    });
+
+    it("should not decrease braceDepth below 0 and therefore allow closing braces", () => {
+      const string = "a close brace } and then a {@tag}";
+
+      const expected: (string | SplitTag)[] = [
+        "a close brace } and then a ",
+        { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
+      ];
+
+      const actual = renderer.splitByTags(string);
+
+      expect(actual).toEqual(expected);
+    });
+
+    it("should correctly split a tag within braces", () => {
+      const string = "{ {@tag} }";
+
+      const expected: (string | SplitTag)[] = [
+        "{ ",
+        { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
+        " }",
+      ];
+
+      const actual = renderer.splitByTags(string);
+
+      expect(actual).toEqual(expected);
+    });
+
+    it("should correctly split a tag that contains braces", () => {
+      const string = "{@tag if (x) { y }}";
+
+      const expected: (string | SplitTag)[] = [
+        {
+          name: "tag",
+          params: ["if (x) { y }"],
+          normalisedParams: ["if (x) { y }"],
+          tagString: "{@tag if (x) { y }}",
+        },
+      ];
+
+      const actual = renderer.splitByTags(string);
+
+      expect(actual).toEqual(expected);
+    });
   });
 
   describe("splitTag", () => {
@@ -166,7 +223,7 @@ describe("TagRenderer", () => {
       expect(actual).toEqual(expected);
     });
 
-    it("should return expected normalised params with single param with spaces around the param", () => {
+    it("should return expected normalised params with single param with accented characters", () => {
       const tag = "{@score čöñşťíťùțǐòń}";
       const expected: SplitTag = {
         name: "score",
@@ -262,7 +319,7 @@ describe("TagRenderer", () => {
       expect(oneDuplicate.func).not.toHaveBeenCalled();
     });
 
-    it("should not register duplicate tagName tags", () => {
+    it("should not register duplicate tagName when alias clashes", () => {
       const one: TagToRegister = {
         tagName: "one",
         func: vi.fn().mockReturnValue("1"),
@@ -632,6 +689,20 @@ describe("TagRenderer", () => {
       // Adding text before the tag
       rerender(renderer.render("Name: {@input b}"));
       expect(getByLabelText("b")).toBe(inputBefore);
+    });
+
+    it("should render tag as expected when string contains bare opening or closing braces", () => {
+      const renderer = new TagRenderer({
+        tags: [
+          { tagName: "tag", func: ({ params }) => `tag: ${params.join(", ")}` },
+        ],
+      });
+
+      const expected = "{ tag: one, two, three }";
+
+      const actual = renderer.render("{ {@tag one|two|three} }");
+
+      expect(actual).toBe(expected);
     });
   });
 });

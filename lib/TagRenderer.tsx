@@ -62,7 +62,7 @@ export class TagRenderer {
       aliases.forEach((alias) => {
         if (this.tags.has(alias)) {
           console.warn(
-            `TagRenderer: Tag with name '${alias}' already registered, not registering alias, original tag has been set at ${tagName}.`,
+            `TagRenderer: Tag with name '${alias}' already registered, not registering alias, original tag has been set at '${tagName}'.`,
           );
           return;
         }
@@ -126,16 +126,18 @@ export class TagRenderer {
           const nextCharacter = array[index + 1];
 
           if (character === this.openingTagCharacter) {
+            const isTagStart = nextCharacter === this.tagStartCharacter;
             return {
               accumulatedArray:
-                braceDepth === 0 && nextCharacter === this.tagStartCharacter
+                braceDepth === 0 && isTagStart
                   ? this.startNewElement(accumulatedArray, character)
                   : this.appendToLastElement(accumulatedArray, character),
-              braceDepth: braceDepth + 1,
+              braceDepth:
+                isTagStart || braceDepth > 0 ? braceDepth + 1 : braceDepth,
             };
           }
 
-          if (character === this.closingTagCharacter) {
+          if (character === this.closingTagCharacter && braceDepth > 0) {
             const newBraceDepth = braceDepth - 1;
             return {
               accumulatedArray: handleClosingTagCharacter(
