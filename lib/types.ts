@@ -10,8 +10,8 @@ export interface TagContext<
   params: P[];
   /** Lowercase, trimmed and without accents. React elements are replaced with a placeholder */
   normalisedParams: string[];
-  /** The tag's original unrendered text, including its braces */
-  tagString: string;
+  /** The tag as written, including its braces and any escapes. It isn't rendered */
+  rawTag: string;
 }
 export type TagFunction<P extends RenderedElement | string = RenderedElement> =
   (context: TagContext<P>) => RenderedElement | undefined;

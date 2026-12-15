@@ -20,7 +20,7 @@ describe("syntax", () => {
         name: "concat",
         params: ["one", "[#b two]"],
         normalisedParams: ["one", "[#b two]"],
-        tagString: "[#concat one;[#b two]]",
+        rawTag: "[#concat one;[#b two]]",
       },
       " {@b plain}",
     ];

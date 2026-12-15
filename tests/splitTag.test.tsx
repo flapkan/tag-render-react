@@ -10,7 +10,7 @@ describe("splitTag", () => {
       name: "prof",
       params: [],
       normalisedParams: [],
-      tagString: tag,
+      rawTag: tag,
     };
     const actual = renderer.splitTag(tag);
 
@@ -23,7 +23,7 @@ describe("splitTag", () => {
       name: "score",
       params: ["wisdom"],
       normalisedParams: ["wisdom"],
-      tagString: tag,
+      rawTag: tag,
     };
     const actual = renderer.splitTag(tag);
 
@@ -36,7 +36,7 @@ describe("splitTag", () => {
       name: "score",
       params: ["   wisdom   "],
       normalisedParams: ["wisdom"],
-      tagString: tag,
+      rawTag: tag,
     };
     const actual = renderer.splitTag(tag);
 
@@ -49,7 +49,7 @@ describe("splitTag", () => {
       name: "score",
       params: ["čöñşťíťùțǐòń"],
       normalisedParams: ["constitution"],
-      tagString: tag,
+      rawTag: tag,
     };
     const actual = renderer.splitTag(tag);
 
@@ -62,7 +62,7 @@ describe("splitTag", () => {
       name: "source",
       params: ["PHB", "123"],
       normalisedParams: ["phb", "123"],
-      tagString: tag,
+      rawTag: tag,
     };
     const actual = renderer.splitTag(tag);
 
@@ -75,7 +75,7 @@ describe("splitTag", () => {
       name: "show",
       params: ["", "a"],
       normalisedParams: ["", "a"],
-      tagString: tag,
+      rawTag: tag,
     };
     const actual = renderer.splitTag(tag);
 
@@ -88,7 +88,7 @@ describe("splitTag", () => {
       name: "show",
       params: [],
       normalisedParams: [],
-      tagString: "{@show     }",
+      rawTag: "{@show     }",
     };
     const actual = renderer.splitTag(tag);
 

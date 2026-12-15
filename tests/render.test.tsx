@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TagRenderer } from "../lib/TagRenderer";
-import type { FallbackTagFunction, TagToRegister, TagFunction, TagContext } from "../lib/types";
+import type {
+  FallbackTagFunction,
+  TagToRegister,
+  TagFunction,
+  TagContext,
+} from "../lib/types";
 import { render, within } from "@testing-library/react";
 import { NORMALISED_REACT_ELEMENT_STRING } from "../lib/constants";
 import { boldTextTag, boldReactTag } from "./fixtures";
@@ -84,25 +89,25 @@ describe("render", () => {
       name: "one",
       params: [],
       normalisedParams: [],
-      tagString: "{@one}",
+      rawTag: "{@one}",
     });
     expect(two.func).toHaveBeenCalledExactlyOnceWith({
       name: "two",
       params: [],
       normalisedParams: [],
-      tagString: "{@two}",
+      rawTag: "{@two}",
     });
     expect(three.func).toHaveBeenCalledExactlyOnceWith({
       name: "three",
       params: [],
       normalisedParams: [],
-      tagString: "{@three}",
+      rawTag: "{@three}",
     });
     expect(join.func).toHaveBeenCalledExactlyOnceWith({
       name: "join",
       params: ["1", "2", "3"],
       normalisedParams: ["1", "2", "3"],
-      tagString: "{@join {@one}|{@two}|{@three}}",
+      rawTag: "{@join {@one}|{@two}|{@three}}",
     });
   });
 
@@ -142,7 +147,7 @@ describe("render", () => {
       name: "join",
       params: ["{@one}", "{@two}", "{@three}"],
       normalisedParams: ["{@one}", "{@two}", "{@three}"],
-      tagString: "{@join {@one}|{@two}|{@three}}",
+      rawTag: "{@join {@one}|{@two}|{@three}}",
     });
   });
 
@@ -175,7 +180,7 @@ describe("render", () => {
       name: "unknown",
       params: ["1", "2"],
       normalisedParams: ["1", "2"],
-      tagString: "{@unknown {@one}|{@two}}",
+      rawTag: "{@unknown {@one}|{@two}}",
     };
     expect(fallback).toHaveBeenCalledExactlyOnceWith(unknownContext);
   });
@@ -209,7 +214,7 @@ describe("render", () => {
       name: "score",
       params: ["čöñşťíťùțǐòń", "1"],
       normalisedParams: ["constitution", "1"],
-      tagString: "{@score čöñşťíťùțǐòń|{@one}}",
+      rawTag: "{@score čöñşťíťùțǐòń|{@one}}",
     };
     expect(score.func).toHaveBeenCalledExactlyOnceWith(scoreContext);
 
@@ -217,7 +222,7 @@ describe("render", () => {
       name: "one",
       params: [],
       normalisedParams: [],
-      tagString: "{@one}",
+      rawTag: "{@one}",
     };
     expect(one.func).toHaveBeenCalledExactlyOnceWith(oneContext);
   });
@@ -258,19 +263,15 @@ describe("render", () => {
         }),
         "1",
       ],
-      normalisedParams: [
-        "constitution",
-        NORMALISED_REACT_ELEMENT_STRING,
-        "1",
-      ],
-      tagString: "{@score čöñşťíťùțǐòń|{@b test}|{@one}}",
+      normalisedParams: ["constitution", NORMALISED_REACT_ELEMENT_STRING, "1"],
+      rawTag: "{@score čöñşťíťùțǐòń|{@b test}|{@one}}",
     });
 
     expect(one.func).toHaveBeenCalledExactlyOnceWith({
       name: "one",
       params: [],
       normalisedParams: [],
-      tagString: "{@one}",
+      rawTag: "{@one}",
     });
   });
 
@@ -301,13 +302,13 @@ describe("render", () => {
       name: "one",
       params: ["1"],
       normalisedParams: ["1"],
-      tagString: "{@one 1}",
+      rawTag: "{@one 1}",
     });
     expect(one.func).toHaveBeenNthCalledWith(2, {
       name: "one",
       params: ["2"],
       normalisedParams: ["2"],
-      tagString: "{@one 2}",
+      rawTag: "{@one 2}",
     });
   });
 
@@ -389,9 +390,7 @@ describe("render", () => {
   ])(
     "should not call the fallback function for a tag with an invalid name (%s)",
     (text) => {
-      const fallback = vi
-        .fn<FallbackTagFunction>()
-        .mockReturnValue("fallback");
+      const fallback = vi.fn<FallbackTagFunction>().mockReturnValue("fallback");
       const renderer = new TagRenderer({ fallbackFunction: fallback });
 
       const actual = renderer.render(text);
@@ -440,7 +439,7 @@ describe("render", () => {
     renderer.render("{@b x}");
 
     expect(bold.func).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "b", tagString: "{@b x}" }),
+      expect.objectContaining({ name: "b", rawTag: "{@b x}" }),
     );
   });
 });

@@ -14,7 +14,7 @@ describe("splitByTags", () => {
         name: "b",
         params: ["World"],
         normalisedParams: ["world"],
-        tagString: "{@b World}",
+        rawTag: "{@b World}",
       },
     ];
     const actual = renderer.splitByTags(string);
@@ -35,21 +35,21 @@ describe("splitByTags", () => {
         name: "b",
         params: ["World"],
         normalisedParams: ["world"],
-        tagString: "{@b World}",
+        rawTag: "{@b World}",
       },
       ". My Proficiency Bonus is ",
       {
         name: "prof",
         params: [],
         normalisedParams: [],
-        tagString: "{@prof}",
+        rawTag: "{@prof}",
       },
       " and words are ",
       {
         name: "concat",
         params: ["one", "two"],
         normalisedParams: ["one", "two"],
-        tagString: "{@concat one|two}",
+        rawTag: "{@concat one|two}",
       },
       ".",
     ];
@@ -70,7 +70,7 @@ describe("splitByTags", () => {
         name: "b",
         params: ["{@mod constitution}"],
         normalisedParams: ["{@mod constitution}"],
-        tagString: "{@b {@mod constitution}}",
+        rawTag: "{@b {@mod constitution}}",
       },
     ];
     const actual = renderer.splitByTags(string);
@@ -89,14 +89,14 @@ describe("splitByTags", () => {
         name: "mod",
         params: ["charisma"],
         normalisedParams: ["charisma"],
-        tagString: "{@mod charisma}",
+        rawTag: "{@mod charisma}",
       },
       ") + ",
       {
         name: "classLevel",
         params: ["sorcerer"],
         normalisedParams: ["sorcerer"],
-        tagString: "{@classLevel sorcerer}",
+        rawTag: "{@classLevel sorcerer}",
       },
     ];
     const actual = renderer.splitByTags(string);
@@ -109,7 +109,7 @@ describe("splitByTags", () => {
 
     const expected: (string | TagContext<string>)[] = [
       "an open brace { and then a ",
-      { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
+      { name: "tag", params: [], normalisedParams: [], rawTag: "{@tag}" },
     ];
 
     const actual = renderer.splitByTags(string);
@@ -122,7 +122,7 @@ describe("splitByTags", () => {
 
     const expected: (string | TagContext<string>)[] = [
       "a close brace } and then a ",
-      { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
+      { name: "tag", params: [], normalisedParams: [], rawTag: "{@tag}" },
     ];
 
     const actual = renderer.splitByTags(string);
@@ -135,7 +135,7 @@ describe("splitByTags", () => {
 
     const expected: (string | TagContext<string>)[] = [
       "{ ",
-      { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
+      { name: "tag", params: [], normalisedParams: [], rawTag: "{@tag}" },
       " }",
     ];
 
@@ -152,7 +152,7 @@ describe("splitByTags", () => {
         name: "tag",
         params: ["if (x) { y }"],
         normalisedParams: ["if (x) { y }"],
-        tagString: "{@tag if (x) { y }}",
+        rawTag: "{@tag if (x) { y }}",
       },
     ];
 
@@ -167,14 +167,11 @@ describe("splitByTags", () => {
     ["{@}", ["{@}"]],
     ["email {@example.com}", ["email {@example.com}"]],
     ["{@a|b c}", ["{@a|b c}"]],
-  ])(
-    "should not split a tag with an invalid name (%s)",
-    (string, expected) => {
-      const actual = renderer.splitByTags(string);
+  ])("should not split a tag with an invalid name (%s)", (string, expected) => {
+    const actual = renderer.splitByTags(string);
 
-      expect(actual).toEqual(expected);
-    },
-  );
+    expect(actual).toEqual(expected);
+  });
 
   it("should split a valid tag inside a tag with an invalid name", () => {
     const string = "{@ {@b x}}";
@@ -185,7 +182,7 @@ describe("splitByTags", () => {
         name: "b",
         params: ["x"],
         normalisedParams: ["x"],
-        tagString: "{@b x}",
+        rawTag: "{@b x}",
       },
       "}",
     ];
@@ -202,7 +199,7 @@ describe("splitByTags", () => {
         name: "b",
         params: ["first line\nsecond line"],
         normalisedParams: ["first line\nsecond line"],
-        tagString: "{@b first line\nsecond line}",
+        rawTag: "{@b first line\nsecond line}",
       },
     ];
     const actual = renderer.splitByTags(string);
@@ -214,8 +211,8 @@ describe("splitByTags", () => {
     const string = "{@a}{@b}";
 
     const expected: (string | TagContext<string>)[] = [
-      { name: "a", params: [], normalisedParams: [], tagString: "{@a}" },
-      { name: "b", params: [], normalisedParams: [], tagString: "{@b}" },
+      { name: "a", params: [], normalisedParams: [], rawTag: "{@a}" },
+      { name: "b", params: [], normalisedParams: [], rawTag: "{@b}" },
     ];
     const actual = renderer.splitByTags(string);
 

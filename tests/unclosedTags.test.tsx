@@ -19,7 +19,7 @@ describe("unclosed tags", () => {
           name: "up",
           params: ["x"],
           normalisedParams: ["x"],
-          tagString: "{@up x}",
+          rawTag: "{@up x}",
         },
       ],
     ],
@@ -31,7 +31,7 @@ describe("unclosed tags", () => {
           name: "i",
           params: ["y"],
           normalisedParams: ["y"],
-          tagString: "{@i y}",
+          rawTag: "{@i y}",
         },
         " text",
       ],
@@ -53,9 +53,7 @@ describe("unclosed tags", () => {
     renderer.splitByTags("{@b x and more");
 
     expect(warn).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("Unclosed tag"),
-    );
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Unclosed tag"));
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("'{@b x and more'"),
     );

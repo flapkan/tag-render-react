@@ -47,7 +47,7 @@ Tag functions receive one object, a `TagContext`:
 | `name`             | The name as written in the text, which may be an alias |
 | `params`           | The rendered params (see [Params](#params))            |
 | `normalisedParams` | The params lowercased, trimmed and without accents     |
-| `tagString`        | The tag's original text, such as `{@b bold}`           |
+| `rawTag`           | The tag's original text, such as `{@b bold}`           |
 
 For example, `{@show a|b|c}` gives the `show` tag:
 
@@ -56,7 +56,7 @@ For example, `{@show a|b|c}` gives the `show` tag:
   name: "show",
   params: ["a", "b", "c"],
   normalisedParams: ["a", "b", "c"],
-  tagString: "{@show a|b|c}",
+  rawTag: "{@show a|b|c}",
 }
 ```
 
@@ -194,7 +194,7 @@ A backslash before any other character is shown as written, so text such as `C:\
 
 With a custom `escapeCharacter`, use that in place of the backslash. In a JavaScript string, a backslash must itself be doubled (`"\\{"`), or use `String.raw` as above.
 
-Tag functions receive `params` and `normalisedParams` with the escapes removed. `tagString` is the original text, with them kept. `splitByTags` and `splitTag` also return text as written, escapes included.
+Tag functions receive `params` and `normalisedParams` with the escapes removed. `rawTag` is the tag as written, with them kept. `splitByTags` and `splitTag` also return text as written, escapes included.
 
 ## Stateful components
 

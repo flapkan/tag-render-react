@@ -256,20 +256,20 @@ export class TagRenderer {
     ]);
   };
 
-  splitTag = (tagString: string): TagContext<string> => {
-    if (!this.isTagString(tagString)) {
+  splitTag = (rawTag: string): TagContext<string> => {
+    if (!this.isTagString(rawTag)) {
       throw new Error(
-        formatMessage(`'${tagString}' is not a tag, so it can't be split.`),
+        formatMessage(`'${rawTag}' is not a tag, so it can't be split.`),
       );
     }
-    const withoutBraces = tagString.slice(1, -1);
+    const withoutBraces = rawTag.slice(1, -1);
     const firstSpace = withoutBraces.indexOf(" ");
     if (firstSpace === -1) {
       return {
         name: withoutBraces.slice(1),
         params: [],
         normalisedParams: [],
-        tagString: tagString,
+        rawTag,
       };
     }
     const paramsString = withoutBraces.slice(firstSpace + 1);
@@ -279,7 +279,7 @@ export class TagRenderer {
       name: withoutBraces.slice(1, firstSpace),
       params: tagParams,
       normalisedParams: normaliseParams(tagParams),
-      tagString: tagString,
+      rawTag,
     };
   };
 
@@ -356,12 +356,12 @@ export class TagRenderer {
       return cloneElement(rendered, { key: index });
     });
 
-  private returnTagStringIfUndefined = (
+  private returnRawTagIfUndefined = (
     value: RenderedElement | undefined,
-    tagString: string,
+    rawTag: string,
   ) => {
     if (value === undefined) {
-      return this.removeEscapes(tagString);
+      return this.removeEscapes(rawTag);
     }
     return value;
   };
@@ -369,13 +369,13 @@ export class TagRenderer {
   private processTag = ({
     name,
     params: unrenderedParams,
-    tagString,
+    rawTag,
   }: TagContext<string>) => {
     const registeredTag = this.tags.get(name);
 
     if (!registeredTag) {
       if (!this.fallbackFunction) {
-        return this.removeEscapes(tagString);
+        return this.removeEscapes(rawTag);
       }
       const params = this.renderTagParams(unrenderedParams);
       const normalisedParams = normaliseParams(params);
@@ -383,9 +383,9 @@ export class TagRenderer {
         name,
         params,
         normalisedParams,
-        tagString,
+        rawTag,
       });
-      return this.returnTagStringIfUndefined(value, tagString);
+      return this.returnRawTagIfUndefined(value, rawTag);
     }
 
     if (registeredTag.renderParams === false) {
@@ -395,9 +395,9 @@ export class TagRenderer {
         name,
         params,
         normalisedParams,
-        tagString,
+        rawTag,
       });
-      return this.returnTagStringIfUndefined(value, tagString);
+      return this.returnRawTagIfUndefined(value, rawTag);
     }
 
     const params = this.renderTagParams(unrenderedParams);
@@ -406,9 +406,9 @@ export class TagRenderer {
       name,
       params,
       normalisedParams,
-      tagString,
+      rawTag,
     });
-    return this.returnTagStringIfUndefined(value, tagString);
+    return this.returnRawTagIfUndefined(value, rawTag);
   };
 
   private substituteTags = (

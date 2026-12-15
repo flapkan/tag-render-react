@@ -65,7 +65,7 @@ describe("escaping", () => {
         name: "b",
         params: [String.raw`a\|b`, "c"],
         normalisedParams: [String.raw`a\|b`, "c"],
-        tagString: String.raw`{@b a\|b|c}`,
+        rawTag: String.raw`{@b a\|b|c}`,
       },
     ];
     const actual = renderer.splitByTags(String.raw`\{@b x} {@b a\|b|c}`);
@@ -77,7 +77,7 @@ describe("escaping", () => {
     ["rendered params", true],
     ["renderParams: false", false],
   ])(
-    "should pass params without escapes and tagString with them (%s)",
+    "should pass params without escapes and rawTag with them (%s)",
     (_, renderParams) => {
       const func = vi.fn(() => "x");
       const tag = (
@@ -93,7 +93,7 @@ describe("escaping", () => {
         name: "t",
         params: ["A|B", "{C}"],
         normalisedParams: ["a|b", "{c}"],
-        tagString: String.raw`{@t A\|B|\{C\}}`,
+        rawTag: String.raw`{@t A\|B|\{C\}}`,
       });
     },
   );
@@ -111,15 +111,13 @@ describe("escaping", () => {
   });
 
   it("should throw if the escape character isn't a single character", () => {
-    expect(
-      () => new TagRenderer({ syntax: { escapeCharacter: "" } }),
-    ).toThrow("must be a single character that isn't whitespace");
+    expect(() => new TagRenderer({ syntax: { escapeCharacter: "" } })).toThrow(
+      "must be a single character that isn't whitespace",
+    );
   });
 
   it("should throw if the escape character matches another character", () => {
-    expect(
-      () => new TagRenderer({ syntax: { escapeCharacter: "|" } }),
-    ).toThrow(
+    expect(() => new TagRenderer({ syntax: { escapeCharacter: "|" } })).toThrow(
       "TagRenderer: 'paramDelimiterCharacter' and 'escapeCharacter' must be different characters, both are '|'.",
     );
   });

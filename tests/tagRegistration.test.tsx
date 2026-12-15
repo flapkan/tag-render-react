@@ -58,7 +58,7 @@ describe("tag registration", () => {
       name: "one",
       params: [],
       normalisedParams: [],
-      tagString: "{@one}",
+      rawTag: "{@one}",
     });
     expect(oneDuplicate.func).not.toHaveBeenCalled();
 
@@ -101,13 +101,13 @@ describe("tag registration", () => {
       name: "one",
       params: [],
       normalisedParams: [],
-      tagString: "{@one}",
+      rawTag: "{@one}",
     });
     expect(twoWithAlias.func).toHaveBeenCalledExactlyOnceWith({
       name: "two",
       params: [],
       normalisedParams: [],
-      tagString: "{@two}",
+      rawTag: "{@two}",
     });
 
     expect(warn).toHaveBeenCalledOnce();
