@@ -229,6 +229,93 @@ describe("TagRenderer", () => {
 
       expect(actual).toEqual(expected);
     });
+
+    it.each<[string, (string | TagContext<string>)[]]>([
+      ["{@b x", ["{@b x"]],
+      ["start {@b x", ["start {@b x"]],
+      ["{@b { x}", ["{@b { x}"]],
+      [
+        "{@b {@up x}",
+        [
+          "{@b ",
+          {
+            name: "up",
+            params: ["x"],
+            normalisedParams: ["x"],
+            tagString: "{@up x}",
+          },
+        ],
+      ],
+      [
+        "{@b x and more {@i y} text",
+        [
+          "{@b x and more ",
+          {
+            name: "i",
+            params: ["y"],
+            normalisedParams: ["y"],
+            tagString: "{@i y}",
+          },
+          " text",
+        ],
+      ],
+    ])(
+      "should keep an unclosed tag's opening as text and split the rest (%s)",
+      (string, expected) => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+
+        const actual = renderer.splitByTags(string);
+
+        expect(actual).toEqual(expected);
+      },
+    );
+
+    it("should warn once for an unclosed tag, including its text", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      renderer.splitByTags("{@b x and more");
+
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("'{@b x and more'"),
+      );
+    });
+
+    it("should warn once for each unclosed tag", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      renderer.splitByTags("{@b x {@i y {@b z}");
+
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining("'{@b x {@i y {@b z}'"),
+      );
+      expect(warn).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("'{@i y {@b z}'"),
+      );
+    });
+
+    it("should not warn when every tag is closed", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      renderer.splitByTags("{@b x} and {@code if (x) { y }}");
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("should not have an empty string between two tags", () => {
+      const string = "{@a}{@b}";
+
+      const expected: (string | TagContext<string>)[] = [
+        { name: "a", params: [], normalisedParams: [], tagString: "{@a}" },
+        { name: "b", params: [], normalisedParams: [], tagString: "{@b}" },
+      ];
+      const actual = renderer.splitByTags(string);
+
+      expect(actual).toEqual(expected);
+    });
   });
 
   describe("splitTag", () => {
@@ -520,8 +607,7 @@ describe("TagRenderer", () => {
   });
 
   describe("render", () => {
-    // React only logs each key warning once, so check every test: a warning
-    // from an earlier test would otherwise hide it from later ones
+    // React only logs each key warning once, so check every test: a warning from an earlier test would otherwise hide it from later ones
     beforeEach(() => {
       vi.spyOn(console, "error");
     });
@@ -958,6 +1044,35 @@ describe("TagRenderer", () => {
         expect.objectContaining({ name: "b", tagString: "{@b x}" }),
       );
     });
+
+    it.each<[string, string, number]>([
+      ["{@bT {@up x}", "{@bT X", 1],
+      ["{@bT x {@bT y}", "{@bT x B(y)B", 1],
+      ["{@bT x and more {@bT y} text", "{@bT x and more B(y)B text", 1],
+      ["{@bT ok} {@bT unclosed {@bT fine}", "B(ok)B {@bT unclosed B(fine)B", 1],
+      ["a {@bT x b {@bT y c {@up z}", "a {@bT x b {@bT y c Z", 2],
+      ["{@bT { x}", "{@bT { x}", 1],
+      ["{@bT x", "{@bT x", 1],
+    ])(
+      "should render an unclosed tag as text and still render tags after it (%s)",
+      (text, expected, warnings) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const renderer = new TagRenderer({
+          tags: [
+            boldTextTag,
+            {
+              name: "up",
+              func: ({ params }) => params.join("").toUpperCase(),
+            },
+          ],
+        });
+
+        const actual = renderer.render(text);
+
+        expect(actual).toBe(expected);
+        expect(warn).toHaveBeenCalledTimes(warnings);
+      },
+    );
   });
 
   describe("syntax", () => {
@@ -1055,8 +1170,7 @@ describe("TagRenderer", () => {
         const tag = (content: string) =>
           `${openingTagCharacter}${content}${closingTagCharacter}`;
 
-        // A valid tag, a missing name, and a different character in place of
-        // the tag start (which a "." would match if it wasn't escaped)
+        // A valid tag, a missing name, and a different character in place of the tag start (which a "." would match if it wasn't escaped)
         const text = `${tag(`${tagStartCharacter}bT x`)} ${tag(`${tagStartCharacter} y`)} ${tag("XbT z")}`;
 
         const expected = `B(x)B ${tag(`${tagStartCharacter} y`)} ${tag("XbT z")}`;

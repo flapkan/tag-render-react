@@ -44,8 +44,7 @@ interface TagRendererConfig {
 const validateSyntax = (syntax: TagSyntax) => {
   const characters = Object.entries(syntax);
   characters.forEach(([name, character]) => {
-    // Parsing compares one UTF-16 code unit at a time, so characters such as
-    // emoji (two code units) can't be used. A space ends a tag name.
+    // Parsing compares one UTF-16 code unit at a time, so characters such as emoji (two code units) can't be used. A space ends a tag name.
     if (
       typeof character !== "string" ||
       character.length !== 1 ||
@@ -178,10 +177,8 @@ export class TagRenderer {
     return [...array, character];
   };
 
-  private appendToLastElement = <T extends RenderedElement = string>(
-    array: T[],
-    str: string,
-  ): (T | string)[] => {
+  /** Appends str to the last element, or starts the first element if the array is empty */
+  private appendToLastElement = (array: string[], str: string): string[] => {
     const lastElement = array.at(-1);
 
     if (lastElement !== undefined) {
@@ -197,7 +194,7 @@ export class TagRenderer {
     );
   };
 
-  splitByTags = (stringToSplit: string) => {
+  splitByTags = (stringToSplit: string): (string | TagContext<string>)[] => {
     const handleClosingTagCharacter = (
       array: string[],
       braceDepth: number,
@@ -262,12 +259,28 @@ export class TagRenderer {
         },
         { accumulatedArray: [], braceDepth: 0 },
       );
-    if (braceDepth > 0) {
-      console.warn(formatMessage("Unclosed braces"));
+    const splitElements = (elements: string[]) =>
+      elements.map((element) =>
+        this.isTagString(element) ? this.splitTag(element) : element,
+      );
+
+    if (braceDepth === 0) {
+      return this.combineAdjacentStrings(splitElements(accumulatedArray));
     }
-    return accumulatedArray.map((element) =>
-      this.isTagString(element) ? this.splitTag(element) : element,
+
+    // The unclosed tag is always the last element: the depth never returned to 0, so nothing after it started a new element.
+    // Show its opening character as text and parse the rest again.
+    const unclosed = accumulatedArray.at(-1) ?? "";
+    console.warn(
+      formatMessage(
+        `Unclosed tag, showing it as text: '${unclosed.slice(0, 30)}'`,
+      ),
     );
+    return this.combineAdjacentStrings([
+      ...splitElements(accumulatedArray.slice(0, -1)),
+      unclosed[0],
+      ...this.splitByTags(unclosed.slice(1)),
+    ]);
   };
 
   splitTag = (tagString: string): TagContext<string> => {
@@ -437,14 +450,18 @@ export class TagRenderer {
     });
   };
 
-  private combineAdjacentStrings = (
-    elements: RenderedElement[],
-  ): RenderedElement[] => {
-    return elements.reduce<RenderedElement[]>((accumulator, currentElement) => {
+  /** Joins neighbouring strings into one and drops empty strings */
+  private combineAdjacentStrings = <T,>(
+    elements: (string | T)[],
+  ): (string | T)[] => {
+    return elements.reduce<(string | T)[]>((accumulator, currentElement) => {
       if (typeof currentElement === "string") {
+        if (currentElement === "") {
+          return accumulator;
+        }
         const lastElement = accumulator.at(-1);
         if (typeof lastElement === "string") {
-          return this.appendToLastElement(accumulator, currentElement);
+          return [...accumulator.slice(0, -1), lastElement + currentElement];
         }
       }
       return [...accumulator, currentElement];
