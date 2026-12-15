@@ -311,6 +311,19 @@ describe("TagRenderer", () => {
 
       expect(actual).toEqual(expected);
     });
+
+    it("should have empty params array if the tag has no parameters but does have trailing spaces", () => {
+      const tag = "{@show     }";
+      const expected: SplitTag = {
+        name: "show",
+        params: [],
+        normalisedParams: [],
+        tagString: "{@show     }",
+      };
+      const actual = renderer.splitTag(tag);
+
+      expect(actual).toEqual(expected);
+    });
   });
 
   describe("tags", () => {

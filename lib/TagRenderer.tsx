@@ -294,6 +294,9 @@ export class TagRenderer {
   };
 
   private splitTagParams = (paramString: string) => {
+    if (paramString.trim().length === 0) {
+      return [];
+    }
     const { accumulatedArray } = paramString
       .split("")
       .reduce<SplitStringWithBraceDepth>(
