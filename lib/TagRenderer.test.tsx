@@ -277,6 +277,9 @@ describe("TagRenderer", () => {
 
       expect(warn).toHaveBeenCalledOnce();
       expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("Unclosed tag"),
+      );
+      expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("'{@b x and more'"),
       );
     });
@@ -289,7 +292,15 @@ describe("TagRenderer", () => {
       expect(warn).toHaveBeenCalledTimes(2);
       expect(warn).toHaveBeenNthCalledWith(
         1,
+        expect.stringContaining("Unclosed tag"),
+      );
+      expect(warn).toHaveBeenNthCalledWith(
+        1,
         expect.stringContaining("'{@b x {@i y {@b z}'"),
+      );
+      expect(warn).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("Unclosed tag"),
       );
       expect(warn).toHaveBeenNthCalledWith(
         2,
@@ -1071,6 +1082,9 @@ describe("TagRenderer", () => {
 
         expect(actual).toBe(expected);
         expect(warn).toHaveBeenCalledTimes(warnings);
+        warn.mock.calls.forEach(([message]) =>
+          expect(message).toContain("Unclosed tag"),
+        );
       },
     );
   });
