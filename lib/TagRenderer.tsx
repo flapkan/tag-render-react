@@ -16,6 +16,7 @@
   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { createElement, Fragment } from "react";
 import type {
   FallbackTagFunction,
   TagToRegister,
@@ -335,6 +336,7 @@ export class TagRenderer {
     if (rendered.length === 1 && typeof rendered[0] === "string") {
       return rendered[0];
     }
-    return <>{...rendered}</>;
+    // Not JSX: some compilers treat spread JSX children as a list needing keys
+    return createElement(Fragment, null, ...rendered);
   };
 }

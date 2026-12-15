@@ -287,6 +287,18 @@ describe("TagRenderer", () => {
   });
 
   describe("render", () => {
+    // React only logs each key warning once, so check every test: a warning
+    // from an earlier test would otherwise hide it from later ones
+    beforeEach(() => {
+      vi.spyOn(console, "error");
+    });
+
+    afterEach(() => {
+      const calls = vi.mocked(console.error).mock.calls.slice();
+      vi.mocked(console.error).mockRestore();
+      expect(calls).toEqual([]);
+    });
+
     it("should render text as-is with no registered tags", () => {
       const renderer = new TagRenderer();
       const text = "TagRenderer {@bT test text}";
@@ -568,8 +580,6 @@ describe("TagRenderer", () => {
     });
 
     it("should preserve rendered elements when re-rendering the same text", () => {
-      const error = vi.spyOn(console, "error");
-
       const renderer = new TagRenderer({
         tags: [{ tagName: "input", func: () => <input /> }, boldReactTag],
       });
@@ -581,14 +591,9 @@ describe("TagRenderer", () => {
       rerender(renderer.render(text));
 
       expect(getByRole("textbox")).toBe(inputBefore);
-      // React logs an error if children are missing keys
-      expect(error).not.toHaveBeenCalled();
-      error.mockRestore();
     });
 
     it("should preserve elements keyed by their tag function when text changes", () => {
-      const error = vi.spyOn(console, "error");
-
       const renderer = new TagRenderer({
         tags: [
           {
@@ -614,9 +619,6 @@ describe("TagRenderer", () => {
       // Adding text before the tag
       rerender(renderer.render("Name: {@input b}"));
       expect(getByLabelText("b")).toBe(inputBefore);
-
-      expect(error).not.toHaveBeenCalled();
-      error.mockRestore();
     });
   });
 });
