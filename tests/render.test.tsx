@@ -1,0 +1,446 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TagRenderer } from "../lib/TagRenderer";
+import type { FallbackTagFunction, TagToRegister, TagFunction, TagContext } from "../lib/types";
+import { render, within } from "@testing-library/react";
+import { NORMALISED_REACT_ELEMENT_STRING } from "../lib/constants";
+import { boldTextTag, boldReactTag } from "./fixtures";
+
+describe("render", () => {
+  // React only logs each key warning once, so check every test: a warning from an earlier test would otherwise hide it from later ones
+  beforeEach(() => {
+    vi.spyOn(console, "error");
+  });
+
+  afterEach(() => {
+    const calls = vi.mocked(console.error).mock.calls.slice();
+    expect(calls).toEqual([]);
+  });
+
+  it("should render text as-is with no registered tags", () => {
+    const renderer = new TagRenderer();
+    const text = "TagRenderer {@bT test text}";
+
+    const expected = "TagRenderer {@bT test text}";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+  });
+
+  it("should render text as expected with string tag", () => {
+    const renderer = new TagRenderer({ tags: [boldTextTag] });
+    const text = "TagRenderer {@bT test text}";
+
+    const expected = "TagRenderer B(test text)B";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+  });
+
+  it("should render text as expected with React component tag", () => {
+    const renderer = new TagRenderer({ tags: [boldReactTag] });
+    const text = "TagRenderer {@b test text}";
+
+    const actual = renderer.render(text);
+
+    const { getByText } = render(actual);
+
+    const mainDiv = getByText("TagRenderer");
+    const boldElement = within(mainDiv).getByText("test text");
+
+    expect(mainDiv).toBeInTheDocument();
+    expect(boldElement).toBeInTheDocument();
+    expect(boldElement.tagName).toBe("B");
+  });
+
+  it("should call tags with expected parameters", () => {
+    const one: TagToRegister = {
+      name: "one",
+      func: vi.fn<TagFunction>().mockReturnValue("1"),
+    };
+    const two: TagToRegister = {
+      name: "two",
+      func: vi.fn<TagFunction>().mockReturnValue("2"),
+    };
+    const three: TagToRegister = {
+      name: "three",
+      func: vi.fn<TagFunction>().mockReturnValue("3"),
+    };
+    const join: TagToRegister = {
+      name: "join",
+      func: vi
+        .fn<TagFunction>()
+        .mockImplementation(({ params }) => params.join(", ")),
+    };
+
+    const renderer = new TagRenderer({ tags: [one, two, three, join] });
+
+    const text = "Test: {@join {@one}|{@two}|{@three}}";
+
+    const expected = "Test: 1, 2, 3";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+    expect(one.func).toHaveBeenCalledExactlyOnceWith({
+      name: "one",
+      params: [],
+      normalisedParams: [],
+      tagString: "{@one}",
+    });
+    expect(two.func).toHaveBeenCalledExactlyOnceWith({
+      name: "two",
+      params: [],
+      normalisedParams: [],
+      tagString: "{@two}",
+    });
+    expect(three.func).toHaveBeenCalledExactlyOnceWith({
+      name: "three",
+      params: [],
+      normalisedParams: [],
+      tagString: "{@three}",
+    });
+    expect(join.func).toHaveBeenCalledExactlyOnceWith({
+      name: "join",
+      params: ["1", "2", "3"],
+      normalisedParams: ["1", "2", "3"],
+      tagString: "{@join {@one}|{@two}|{@three}}",
+    });
+  });
+
+  it("should not call functions if tag has 'renderParams' as false", () => {
+    const one: TagToRegister = {
+      name: "one",
+      func: vi.fn().mockReturnValue("1"),
+    };
+    const two: TagToRegister = {
+      name: "two",
+      func: vi.fn().mockReturnValue("2"),
+    };
+    const three: TagToRegister = {
+      name: "three",
+      func: vi.fn().mockReturnValue("3"),
+    };
+    const join: TagToRegister = {
+      name: "join",
+      func: vi
+        .fn<TagFunction<string>>()
+        .mockImplementation(({ params }) => params.join(", ")),
+      renderParams: false,
+    };
+
+    const renderer = new TagRenderer({ tags: [one, two, three, join] });
+
+    const text = "Test: {@join {@one}|{@two}|{@three}}";
+
+    const expected = "Test: {@one}, {@two}, {@three}";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+    expect(one.func).not.toHaveBeenCalled();
+    expect(two.func).not.toHaveBeenCalled();
+    expect(three.func).not.toHaveBeenCalled();
+    expect(join.func).toHaveBeenCalledExactlyOnceWith({
+      name: "join",
+      params: ["{@one}", "{@two}", "{@three}"],
+      normalisedParams: ["{@one}", "{@two}", "{@three}"],
+      tagString: "{@join {@one}|{@two}|{@three}}",
+    });
+  });
+
+  it("should call fallback function if unknown tag render attempted", () => {
+    const fallback: FallbackTagFunction = vi
+      .fn()
+      .mockImplementation(({ params }) => `Fallback: ${params.join(", ")}`);
+
+    const one: TagToRegister = {
+      name: "one",
+      func: vi.fn().mockReturnValue("1"),
+    };
+    const two: TagToRegister = {
+      name: "two",
+      func: vi.fn().mockReturnValue("2"),
+    };
+
+    const renderer = new TagRenderer({
+      tags: [one, two],
+      fallbackFunction: fallback,
+    });
+
+    const text = "Test: {@unknown {@one}|{@two}}";
+
+    const expected = "Test: Fallback: 1, 2";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+    const unknownContext: TagContext = {
+      name: "unknown",
+      params: ["1", "2"],
+      normalisedParams: ["1", "2"],
+      tagString: "{@unknown {@one}|{@two}}",
+    };
+    expect(fallback).toHaveBeenCalledExactlyOnceWith(unknownContext);
+  });
+
+  it("should normalise params as expected with strings", () => {
+    const score: TagToRegister = {
+      name: "score",
+      func: vi
+        .fn()
+        .mockImplementation(
+          ({ params, normalisedParams }) =>
+            `${params[0]}/${normalisedParams[0]}-${params[1]}/${normalisedParams[1]}`,
+        ),
+    };
+    const one: TagToRegister = {
+      name: "one",
+      func: vi.fn().mockReturnValue("1"),
+    };
+
+    const renderer = new TagRenderer({
+      tags: [one, score],
+    });
+
+    const text = "{@score čöñşťíťùțǐòń|{@one}}";
+
+    const expected = "čöñşťíťùțǐòń/constitution-1/1";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+    const scoreContext: TagContext<string> = {
+      name: "score",
+      params: ["čöñşťíťùțǐòń", "1"],
+      normalisedParams: ["constitution", "1"],
+      tagString: "{@score čöñşťíťùțǐòń|{@one}}",
+    };
+    expect(score.func).toHaveBeenCalledExactlyOnceWith(scoreContext);
+
+    const oneContext: TagContext<string> = {
+      name: "one",
+      params: [],
+      normalisedParams: [],
+      tagString: "{@one}",
+    };
+    expect(one.func).toHaveBeenCalledExactlyOnceWith(oneContext);
+  });
+
+  it("should normalise params as expected with React components", () => {
+    const score: TagToRegister = {
+      name: "score",
+      func: vi
+        .fn()
+        .mockImplementation(({ normalisedParams }) => (
+          <>{...normalisedParams}</>
+        )),
+    };
+    const bold: TagToRegister = {
+      name: "bold",
+      func: ({ params: params }) => <b>{...params}</b>,
+      aliases: ["b"],
+    };
+    const one: TagToRegister = {
+      name: "one",
+      func: vi.fn().mockReturnValue("1"),
+    };
+
+    const renderer = new TagRenderer({
+      tags: [one, score, bold],
+    });
+
+    const text = "{@score čöñşťíťùțǐòń|{@b test}|{@one}}";
+
+    renderer.render(text);
+
+    expect(score.func).toHaveBeenCalledExactlyOnceWith({
+      name: "score",
+      params: [
+        "čöñşťíťùțǐòń",
+        expect.objectContaining({
+          $$typeof: Symbol.for("react.transitional.element"),
+        }),
+        "1",
+      ],
+      normalisedParams: [
+        "constitution",
+        NORMALISED_REACT_ELEMENT_STRING,
+        "1",
+      ],
+      tagString: "{@score čöñşťíťùțǐòń|{@b test}|{@one}}",
+    });
+
+    expect(one.func).toHaveBeenCalledExactlyOnceWith({
+      name: "one",
+      params: [],
+      normalisedParams: [],
+      tagString: "{@one}",
+    });
+  });
+
+  it("should return tag string if tag function returns undefined", () => {
+    const mockFunction: TagFunction = ({ normalisedParams }) => {
+      if (normalisedParams[0] === "1") {
+        return "1";
+      }
+      return;
+    };
+    const one: TagToRegister = {
+      name: "one",
+      func: vi.fn<TagFunction>().mockImplementation(mockFunction),
+    };
+
+    const renderer = new TagRenderer({
+      tags: [one],
+    });
+
+    const text = "{@one 1} {@one 2}";
+
+    const expected = "1 {@one 2}";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+    expect(one.func).toHaveBeenCalledTimes(2);
+    expect(one.func).toHaveBeenNthCalledWith(1, {
+      name: "one",
+      params: ["1"],
+      normalisedParams: ["1"],
+      tagString: "{@one 1}",
+    });
+    expect(one.func).toHaveBeenNthCalledWith(2, {
+      name: "one",
+      params: ["2"],
+      normalisedParams: ["2"],
+      tagString: "{@one 2}",
+    });
+  });
+
+  it("should return tag string if fallback function returns undefined", () => {
+    const renderer = new TagRenderer({
+      fallbackFunction: () => {},
+    });
+
+    const text = "{@one 1} {@one 2}";
+
+    const expected = "{@one 1} {@one 2}";
+    const actual = renderer.render(text);
+
+    expect(actual).toBe(expected);
+  });
+
+  it("should preserve rendered elements when re-rendering the same text", () => {
+    const renderer = new TagRenderer({
+      tags: [{ name: "input", func: () => <input /> }, boldReactTag],
+    });
+    const text = "Name: {@input} {@b test text}";
+
+    const { getByRole, rerender } = render(renderer.render(text));
+    const inputBefore = getByRole("textbox");
+
+    rerender(renderer.render(text));
+
+    expect(getByRole("textbox")).toBe(inputBefore);
+  });
+
+  it("should preserve elements keyed by their tag function when text changes", () => {
+    const renderer = new TagRenderer({
+      tags: [
+        {
+          name: "input",
+          renderParams: false,
+          func: ({ params: [label] }) => (
+            <input key={`input-${label}`} aria-label={label} />
+          ),
+        },
+      ],
+    });
+
+    const { getByLabelText, queryByLabelText, rerender } = render(
+      renderer.render("{@input a} {@input b}"),
+    );
+    const inputBefore = getByLabelText("b");
+
+    // Removing an earlier tag
+    rerender(renderer.render("{@input b}"));
+    expect(queryByLabelText("a")).not.toBeInTheDocument();
+    expect(getByLabelText("b")).toBe(inputBefore);
+
+    // Adding text before the tag
+    rerender(renderer.render("Name: {@input b}"));
+    expect(getByLabelText("b")).toBe(inputBefore);
+  });
+
+  it("should render tag as expected when string contains bare opening or closing braces", () => {
+    const renderer = new TagRenderer({
+      tags: [
+        { name: "tag", func: ({ params }) => `tag: ${params.join(", ")}` },
+      ],
+    });
+
+    const expected = "{ tag: one, two, three }";
+
+    const actual = renderer.render("{ {@tag one|two|three} }");
+
+    expect(actual).toBe(expected);
+  });
+
+  it.each([
+    "{@b\nx test}",
+    "{@ foo}",
+    "{@}",
+    "email {@example.com}",
+    "{@a|b c}",
+  ])(
+    "should not call the fallback function for a tag with an invalid name (%s)",
+    (text) => {
+      const fallback = vi
+        .fn<FallbackTagFunction>()
+        .mockReturnValue("fallback");
+      const renderer = new TagRenderer({ fallbackFunction: fallback });
+
+      const actual = renderer.render(text);
+
+      expect(actual).toBe(text);
+      expect(fallback).not.toHaveBeenCalled();
+    },
+  );
+
+  it("should call the fallback function for an unknown tag with a valid name", () => {
+    const fallback = vi.fn<FallbackTagFunction>().mockReturnValue("fallback");
+    const renderer = new TagRenderer({ fallbackFunction: fallback });
+
+    const actual = renderer.render("{@unknown x}");
+
+    expect(actual).toBe("fallback");
+    expect(fallback).toHaveBeenCalledOnce();
+  });
+
+  it("should render a valid tag inside a tag with an invalid name", () => {
+    const renderer = new TagRenderer({ tags: [boldTextTag] });
+
+    const expected = "{@ B(x)B}";
+    const actual = renderer.render("{@ {@bT x}}");
+
+    expect(actual).toBe(expected);
+  });
+
+  it("should render a tag whose params span more than one line", () => {
+    const renderer = new TagRenderer({ tags: [boldTextTag] });
+
+    const expected = "B(first line\nsecond line)B";
+    const actual = renderer.render("{@bT first line\nsecond line}");
+
+    expect(actual).toBe(expected);
+  });
+
+  it("should pass the name as written when a tag is called by its alias", () => {
+    const bold: TagToRegister = {
+      name: "bold",
+      aliases: ["b"],
+      func: vi.fn<TagFunction>().mockReturnValue("B"),
+    };
+    const renderer = new TagRenderer({ tags: [bold] });
+
+    renderer.render("{@b x}");
+
+    expect(bold.func).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "b", tagString: "{@b x}" }),
+    );
+  });
+});

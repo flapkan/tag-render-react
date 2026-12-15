@@ -6,8 +6,7 @@
   "files": [
     "dist",
     "lib",
-    "LICENSE",
-    "!lib/**/*.test.tsx"
+    "LICENSE"
   ],
   "description": "Renders text, interpreting tags as strings or React components",
   "keywords": [
