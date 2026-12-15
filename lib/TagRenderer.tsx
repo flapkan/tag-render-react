@@ -53,7 +53,7 @@ export class TagRenderer {
     tagsToRegister?.forEach((tagToRegister) => {
       const { tagName, aliases = [] } = tagToRegister;
       if (this.tags.has(tagName)) {
-        console.warn(
+        console.error(
           `TagRenderer: Tag with name '${tagName}' already registered, not registering duplicate.`,
         );
         return;

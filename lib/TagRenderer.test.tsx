@@ -288,6 +288,8 @@ describe("TagRenderer", () => {
     });
 
     it("should not register duplicate tagName tags", () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
       const one: TagToRegister = {
         tagName: "one",
         func: vi.fn().mockReturnValue("1"),
@@ -317,9 +319,14 @@ describe("TagRenderer", () => {
         normalisedParams: [],
       });
       expect(oneDuplicate.func).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(
+        "TagRenderer: Tag with name 'one' already registered, not registering duplicate.",
+      );
     });
 
     it("should not register duplicate tagName when alias clashes", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
       const one: TagToRegister = {
         tagName: "one",
         func: vi.fn().mockReturnValue("1"),
@@ -353,6 +360,9 @@ describe("TagRenderer", () => {
         params: [],
         normalisedParams: [],
       });
+      expect(warn).toHaveBeenCalledWith(
+        "TagRenderer: Tag with name 'one' already registered, not registering alias, original tag has been set at 'two'.",
+      );
     });
   });
 
@@ -365,7 +375,6 @@ describe("TagRenderer", () => {
 
     afterEach(() => {
       const calls = vi.mocked(console.error).mock.calls.slice();
-      vi.mocked(console.error).mockRestore();
       expect(calls).toEqual([]);
     });
 

@@ -35,5 +35,6 @@ export default defineConfig({
       enabled: true,
     },
     globals: true,
+    restoreMocks: true,
   },
 });
