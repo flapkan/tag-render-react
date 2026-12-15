@@ -24,20 +24,54 @@ import type {
   RenderedElement,
   SplitStringWithBraceDepth,
   SplitTag,
+  TagSyntax,
 } from "./types";
-import { NORMALISED_REACT_ELEMENT_STRING } from "./constants";
+import {
+  DEFAULT_TAG_SYNTAX,
+  NORMALISED_REACT_ELEMENT_STRING,
+} from "./constants";
 
 interface TagRendererConfig {
   tags?: TagToRegister[];
   fallbackFunction?: FallbackTagFunction;
+  /** Characters used to write tags. Any left out keep their defaults. */
+  syntax?: Partial<TagSyntax>;
 }
 
+const validateSyntax = (syntax: TagSyntax) => {
+  const characters = Object.entries(syntax);
+  characters.forEach(([name, character]) => {
+    // Parsing compares one UTF-16 code unit at a time, so characters such as
+    // emoji (two code units) can't be used. A space ends a tag name.
+    if (
+      typeof character !== "string" ||
+      character.length !== 1 ||
+      character.trim() === ""
+    ) {
+      throw new Error(
+        `TagRenderer: '${name}' must be a single character that isn't whitespace, received '${character}'.`,
+      );
+    }
+  });
+  characters.forEach(([name, character], index) => {
+    const clash = characters.find(
+      ([, otherCharacter], otherIndex) =>
+        otherIndex !== index && otherCharacter === character,
+    );
+    if (clash) {
+      throw new Error(
+        `TagRenderer: '${name}' and '${clash[0]}' must be different characters, both are '${character}'.`,
+      );
+    }
+  });
+};
+
 export class TagRenderer {
-  private openingTagCharacter = "{";
-  private tagStartCharacter = "@";
-  private tagStart = `${this.openingTagCharacter}${this.tagStartCharacter}`;
-  private closingTagCharacter = "}";
-  private paramDelimiterCharacter = "|";
+  private readonly openingTagCharacter: string;
+  private readonly tagStartCharacter: string;
+  private readonly tagStart: string;
+  private readonly closingTagCharacter: string;
+  private readonly paramDelimiterCharacter: string;
 
   private tags: Map<string, RegisteredTag> = new Map();
   private fallbackFunction?: FallbackTagFunction;
@@ -49,7 +83,28 @@ export class TagRenderer {
   constructor({
     tags: tagsToRegister,
     fallbackFunction,
+    syntax: customSyntax,
   }: TagRendererConfig = {}) {
+    const syntax: TagSyntax = {
+      openingTagCharacter:
+        customSyntax?.openingTagCharacter ??
+        DEFAULT_TAG_SYNTAX.openingTagCharacter,
+      tagStartCharacter:
+        customSyntax?.tagStartCharacter ?? DEFAULT_TAG_SYNTAX.tagStartCharacter,
+      closingTagCharacter:
+        customSyntax?.closingTagCharacter ??
+        DEFAULT_TAG_SYNTAX.closingTagCharacter,
+      paramDelimiterCharacter:
+        customSyntax?.paramDelimiterCharacter ??
+        DEFAULT_TAG_SYNTAX.paramDelimiterCharacter,
+    };
+    validateSyntax(syntax);
+    this.openingTagCharacter = syntax.openingTagCharacter;
+    this.tagStartCharacter = syntax.tagStartCharacter;
+    this.tagStart = `${syntax.openingTagCharacter}${syntax.tagStartCharacter}`;
+    this.closingTagCharacter = syntax.closingTagCharacter;
+    this.paramDelimiterCharacter = syntax.paramDelimiterCharacter;
+
     tagsToRegister?.forEach((tagToRegister) => {
       const { tagName, aliases = [] } = tagToRegister;
       if (this.tags.has(tagName)) {

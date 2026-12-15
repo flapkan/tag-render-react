@@ -26,6 +26,26 @@ const tagRenderer = new TagRenderer({
 const renderedText = tagRenderer.render("{@b Text to display as bold}");
 ```
 
+## Custom syntax
+
+Tags are written as `{@name param|param}` by default. Any of the four characters can be changed, and those left out keep their defaults:
+
+```ts
+const tagRenderer = new TagRenderer({
+  tags: [boldTag],
+  syntax: {
+    openingTagCharacter: "[",
+    tagStartCharacter: "#",
+    closingTagCharacter: "]",
+    paramDelimiterCharacter: ";",
+  },
+});
+
+tagRenderer.render("[#b Text to display as bold]");
+```
+
+Each must be a single character that isn't whitespace, and all four must be different. Characters made of two UTF-16 code units, such as most emoji, aren't supported. The constructor throws an error if these rules are broken.
+
 ## Stateful components
 
 Rendered elements are matched by their position in the text. If the text can change while mounted, a component that holds state (such as an input) may lose that state, or pass it to another tag of the same type.

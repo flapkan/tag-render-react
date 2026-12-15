@@ -34,6 +34,17 @@ export type FallbackTagFunction = TagFunction;
 
 export type TagToRegister = RegisteredTag;
 
+export interface TagSyntax {
+  /** Opens a tag. Default `{` */
+  openingTagCharacter: string;
+  /** Follows the opening character to mark a tag. Default `@` */
+  tagStartCharacter: string;
+  /** Closes a tag. Default `}` */
+  closingTagCharacter: string;
+  /** Separates params. Default `|` */
+  paramDelimiterCharacter: string;
+}
+
 export interface SplitStringWithBraceDepth {
   accumulatedArray: string[];
   braceDepth: number;
