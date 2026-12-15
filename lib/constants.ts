@@ -13,5 +13,5 @@ export const DEFAULT_TAG_SYNTAX: Readonly<TagSyntax> = Object.freeze({
   escapeCharacter: "\\",
 });
 
-export const NORMALISED_REACT_ELEMENT_STRING =
-  "# NORMALISED REACT ELEMENT, see rendered params for actual value #";
+/** Stands in for a React element in normalisedParams. Uppercase, so it can never equal normalised text, which is always lowercase. See rendered params for the actual value */
+export const NORMALISED_REACT_ELEMENT_STRING = "[ NORMALISED REACT ELEMENT ]";
