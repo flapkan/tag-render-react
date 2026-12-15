@@ -16,12 +16,20 @@ const tagRenderer = new TagRenderer({
       aliases: ["i"],
     },
     { name: "join", func: ({ params }) => params.join(", ") },
+    {
+      name: "link",
+      func: ({ params: [text, url] }) => (
+        <a href={typeof url === "string" ? url : undefined}>{text}</a>
+      ),
+    },
   ],
 });
 
 const demoText = `This is some {@code tag-render-react} {@b demonstration text}.
 
-{@i Test {@join 1|2|3}}`;
+{@i Test {@join 1|2|3}}
+
+{@link GitHub repo {@i here}!|https://github.com/flapkan/tag-render-react}`;
 
 function App() {
   const [text, setText] = useState(demoText);

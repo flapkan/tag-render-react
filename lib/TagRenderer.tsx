@@ -16,7 +16,7 @@
   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { createElement, Fragment } from "react";
+import { cloneElement, createElement, Fragment } from "react";
 import type {
   FallbackTagFunction,
   TagToRegister,
@@ -336,12 +336,24 @@ export class TagRenderer {
     return accumulatedArray;
   };
 
-  private renderTagParams = (params: string[]) =>
-    params.flatMap((element) => {
-      if (element.includes(this.tagStart)) {
-        return this.renderToArray(element);
+  /**
+   * Renders each param to exactly one value, so a param's position never depends on what it contains.
+   * A param that mixes text and elements becomes one Fragment.
+   * Elements get their position as a key, unless the tag function set one, because tag functions often spread params as children.
+   */
+  private renderTagParams = (params: string[]): RenderedElement[] =>
+    params.map((param, index) => {
+      if (!param.includes(this.tagStart)) {
+        return this.removeEscapes(param);
       }
-      return this.removeEscapes(element);
+      const parts = this.renderToArray(param);
+      const rendered =
+        // Not JSX: some compilers treat spread JSX children as a list needing keys
+        parts.length === 1 ? parts[0] : createElement(Fragment, null, ...parts);
+      if (typeof rendered === "string" || rendered.key !== null) {
+        return rendered;
+      }
+      return cloneElement(rendered, { key: index });
     });
 
   private returnTagStringIfUndefined = (
