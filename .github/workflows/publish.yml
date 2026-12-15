@@ -15,18 +15,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      # Installs Node and the pnpm version from package.json's packageManager field, and caches pnpm's store
+      - uses: pnpm/setup@v3
         with:
-          # npm stage needs npm 11.15.0 or later, which comes with Node 24.18.0 and later
-          node-version: ">=24.18 <25"
-          cache: pnpm
-          registry-url: https://registry.npmjs.org
+          runtime: node@24
+          cache: true
+          install: false
       - run: pnpm install --frozen-lockfile
       - name: Check the tag matches package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - run: pnpm check
       - run: pnpm vitest run
       - run: pnpm build
-      - run: npm --version
-      - run: npm stage publish --access public
+      # Git checks are skipped because a tag checkout has no branch, and the step above already checks the tag
+      - run: pnpm stage publish --access public --no-git-checks
