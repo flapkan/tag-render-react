@@ -22,9 +22,8 @@ import type {
   TagToRegister,
   RegisteredTag,
   RenderedElement,
-  SplitStringWithBraceDepth,
-  TagSyntax,
   TagContext,
+  TagRendererConfig,
 } from "./types";
 import { TAG_NAME_PATTERN } from "./constants";
 import { formatMessage, tagNameValidCharactersMessage } from "./formatMessages";
@@ -40,11 +39,9 @@ import {
   resolveSyntax,
 } from "./syntax";
 
-interface TagRendererConfig {
-  tags?: TagToRegister[];
-  fallbackFunction?: FallbackTagFunction;
-  /** Characters used to write tags. Any left out keep their defaults. */
-  syntax?: Partial<TagSyntax>;
+interface SplitStringWithBraceDepth {
+  accumulatedArray: string[];
+  braceDepth: number;
 }
 
 export class TagRenderer {

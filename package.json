@@ -42,7 +42,7 @@
     "check": "pnpm lint && pnpm typecheck",
     "test": "vitest",
     "coverage": "vitest run --coverage",
-    "build-publish": "pnpm check && pnpm vitest run && pnpm build && pnpm publish --access public"
+    "build-publish": "pnpm check && pnpm vitest run && pnpm build && pnpm stage publish --access public"
   },
   "peerDependencies": {
     "react": "^19.0.0"

@@ -29,3 +29,20 @@ jobs:
       - run: pnpm build
       # Git checks are skipped because a tag checkout has no branch, and the step above already checks the tag
       - run: pnpm stage publish --access public --no-git-checks
+
+  release:
+    # Only runs once the package is staged, so a release never exists for a version that failed to stage
+    needs: stage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Extract this version's notes from CHANGELOG.md
+        run: awk -v version="${GITHUB_REF_NAME#v}" '$0 == "## " version {found=1; next} /^## / {found=0} found' CHANGELOG.md > notes.md
+      - name: Fail if CHANGELOG.md has no notes for this version
+        run: test -s notes.md
+      # A draft, published by hand once the staged package is approved on npmjs.com, so the release and the package go live together
+      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag --draft
+        env:
+          GH_TOKEN: ${{ github.token }}

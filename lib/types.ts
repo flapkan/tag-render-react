@@ -52,10 +52,9 @@ export interface TagSyntax {
   escapeCharacter: string;
 }
 
-export interface SplitStringWithBraceDepth {
-  accumulatedArray: string[];
-  braceDepth: number;
+export interface TagRendererConfig {
+  tags?: TagToRegister[];
+  fallbackFunction?: FallbackTagFunction;
+  /** Characters used to write tags. Any left out keep their defaults. */
+  syntax?: Partial<TagSyntax>;
 }
-
-/** @deprecated Use `TagContext<string>` */
-export type SplitTag = TagContext<string>;
