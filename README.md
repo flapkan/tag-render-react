@@ -119,13 +119,13 @@ A param that is a React element can't be normalised, so it's replaced by the exp
 Set `renderParams: false` to receive params as plain strings, without rendering the tags inside them:
 
 ```tsx
-const rawTag = {
-  name: "raw",
+const unrenderedTag = {
+  name: "unrendered",
   renderParams: false,
   func: ({ params }) => params.join(" / "),
 } satisfies TagToRegister;
 
-tagRenderer.render("{@raw {@upper x}|y}");
+tagRenderer.render("{@unrendered {@upper x}|y}");
 // "{@upper x} / y"
 ```
 
