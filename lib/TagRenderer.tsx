@@ -32,6 +32,7 @@ import {
   TAG_NAME_PATTERN,
 } from "./constants";
 import { formatMessage, tagNameValidCharactersMessage } from "./formatMessages";
+import { escapeRegExp } from "./utils";
 
 interface TagRendererConfig {
   tags?: TagToRegister[];
@@ -77,6 +78,7 @@ export class TagRenderer {
   private readonly closingTagCharacter: string;
   private readonly paramDelimiterCharacter: string;
   private readonly tagNameRegexp: RegExp;
+  private readonly tagStartRegexp: RegExp;
 
   private tags: Map<string, RegisteredTag> = new Map();
   private fallbackFunction?: FallbackTagFunction;
@@ -109,7 +111,12 @@ export class TagRenderer {
     this.closingTagCharacter = syntax.closingTagCharacter;
     this.paramDelimiterCharacter = syntax.paramDelimiterCharacter;
 
-    this.tagStart = `${syntax.openingTagCharacter}${syntax.tagStartCharacter}`;
+    this.tagStart = `${this.openingTagCharacter}${this.tagStartCharacter}`;
+
+    this.tagStartRegexp = new RegExp(
+      `${escapeRegExp(this.openingTagCharacter)}${escapeRegExp(this.tagStartCharacter)}${TAG_NAME_PATTERN}(?: |${escapeRegExp(this.closingTagCharacter)})`,
+      "y",
+    );
 
     this.tagNameRegexp = new RegExp(`^${TAG_NAME_PATTERN}$`);
 
@@ -171,8 +178,12 @@ export class TagRenderer {
     return [str];
   };
 
-  private isTagString = (text: string) =>
-    text.startsWith(this.tagStart) && text.endsWith(this.closingTagCharacter);
+  private isTagString = (text: string) => {
+    this.tagStartRegexp.lastIndex = 0;
+    return (
+      this.tagStartRegexp.test(text) && text.endsWith(this.closingTagCharacter)
+    );
+  };
 
   splitByTags = (stringToSplit: string) => {
     const handleClosingTagCharacter = (
@@ -205,7 +216,8 @@ export class TagRenderer {
           const nextCharacter = array[index + 1];
 
           if (character === this.openingTagCharacter) {
-            const isTagStart = nextCharacter === this.tagStartCharacter;
+            this.tagStartRegexp.lastIndex = index;
+            const isTagStart = this.tagStartRegexp.test(stringToSplit);
             return {
               accumulatedArray:
                 braceDepth === 0 && isTagStart

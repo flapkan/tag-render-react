@@ -22,7 +22,7 @@ const boldReactTag: TagToRegister = {
 };
 
 describe("TagRenderer", () => {
-  describe("splitByTag", () => {
+  describe("splitByTags", () => {
     const renderer = new TagRenderer();
     it("should split as expected", () => {
       const warn = vi.spyOn(console, "warn");
@@ -176,6 +176,55 @@ describe("TagRenderer", () => {
         },
       ];
 
+      const actual = renderer.splitByTags(string);
+
+      expect(actual).toEqual(expected);
+    });
+
+    it.each([
+      ["{@b\nx test}", ["{@b\nx test}"]],
+      ["{@ foo}", ["{@ foo}"]],
+      ["{@}", ["{@}"]],
+      ["email {@example.com}", ["email {@example.com}"]],
+      ["{@a|b c}", ["{@a|b c}"]],
+    ])(
+      "should not split a tag with an invalid name (%s)",
+      (string, expected) => {
+        const actual = renderer.splitByTags(string);
+
+        expect(actual).toEqual(expected);
+      },
+    );
+
+    it("should split a valid tag inside a tag with an invalid name", () => {
+      const string = "{@ {@b x}}";
+
+      const expected: (string | SplitTag)[] = [
+        "{@ ",
+        {
+          name: "b",
+          params: ["x"],
+          normalisedParams: ["x"],
+          tagString: "{@b x}",
+        },
+        "}",
+      ];
+      const actual = renderer.splitByTags(string);
+
+      expect(actual).toEqual(expected);
+    });
+
+    it("should split a tag whose params span more than one line", () => {
+      const string = "{@b first line\nsecond line}";
+
+      const expected: (string | SplitTag)[] = [
+        {
+          name: "b",
+          params: ["first line\nsecond line"],
+          normalisedParams: ["first line\nsecond line"],
+          tagString: "{@b first line\nsecond line}",
+        },
+      ];
       const actual = renderer.splitByTags(string);
 
       expect(actual).toEqual(expected);
@@ -758,6 +807,55 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
     });
+
+    it.each([
+      "{@b\nx test}",
+      "{@ foo}",
+      "{@}",
+      "email {@example.com}",
+      "{@a|b c}",
+    ])(
+      "should not call the fallback function for a tag with an invalid name (%s)",
+      (text) => {
+        const fallback = vi
+          .fn<FallbackTagFunction>()
+          .mockReturnValue("fallback");
+        const renderer = new TagRenderer({ fallbackFunction: fallback });
+
+        const actual = renderer.render(text);
+
+        expect(actual).toBe(text);
+        expect(fallback).not.toHaveBeenCalled();
+      },
+    );
+
+    it("should call the fallback function for an unknown tag with a valid name", () => {
+      const fallback = vi.fn<FallbackTagFunction>().mockReturnValue("fallback");
+      const renderer = new TagRenderer({ fallbackFunction: fallback });
+
+      const actual = renderer.render("{@unknown x}");
+
+      expect(actual).toBe("fallback");
+      expect(fallback).toHaveBeenCalledOnce();
+    });
+
+    it("should render a valid tag inside a tag with an invalid name", () => {
+      const renderer = new TagRenderer({ tags: [boldTextTag] });
+
+      const expected = "{@ B(x)B}";
+      const actual = renderer.render("{@ {@bT x}}");
+
+      expect(actual).toBe(expected);
+    });
+
+    it("should render a tag whose params span more than one line", () => {
+      const renderer = new TagRenderer({ tags: [boldTextTag] });
+
+      const expected = "B(first line\nsecond line)B";
+      const actual = renderer.render("{@bT first line\nsecond line}");
+
+      expect(actual).toBe(expected);
+    });
   });
 
   describe("syntax", () => {
@@ -834,5 +932,36 @@ describe("TagRenderer", () => {
         "TagRenderer: 'openingTagCharacter' and 'closingTagCharacter' must be different characters, both are '['.",
       );
     });
+
+    // Characters with special meanings in a regex, to check they're escaped
+    it.each([
+      ["(", "@", ")"],
+      ["[", ".", "]"],
+      ["{", "$", "}"],
+      ["^", "*", "?"],
+    ])(
+      "should only render valid tags with regex characters %s %s %s",
+      (openingTagCharacter, tagStartCharacter, closingTagCharacter) => {
+        const renderer = new TagRenderer({
+          tags: [boldTextTag],
+          syntax: {
+            openingTagCharacter,
+            tagStartCharacter,
+            closingTagCharacter,
+          },
+        });
+        const tag = (content: string) =>
+          `${openingTagCharacter}${content}${closingTagCharacter}`;
+
+        // A valid tag, a missing name, and a different character in place of
+        // the tag start (which a "." would match if it wasn't escaped)
+        const text = `${tag(`${tagStartCharacter}bT x`)} ${tag(`${tagStartCharacter} y`)} ${tag("XbT z")}`;
+
+        const expected = `B(x)B ${tag(`${tagStartCharacter} y`)} ${tag("XbT z")}`;
+        const actual = renderer.render(text);
+
+        expect(actual).toBe(expected);
+      },
+    );
   });
 });
