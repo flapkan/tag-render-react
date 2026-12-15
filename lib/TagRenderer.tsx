@@ -31,6 +31,7 @@ import {
   NORMALISED_REACT_ELEMENT_STRING,
   TAG_NAME_PATTERN,
 } from "./constants";
+import { formatMessage, tagNameValidCharactersMessage } from "./formatMessages";
 
 interface TagRendererConfig {
   tags?: TagToRegister[];
@@ -49,9 +50,10 @@ const validateSyntax = (syntax: TagSyntax) => {
       character.length !== 1 ||
       character.trim() === ""
     ) {
-      throw new Error(
-        `TagRenderer: '${name}' must be a single character that isn't whitespace, received '${character}'.`,
+      const message = formatMessage(
+        `'${name}' must be a single character that isn't whitespace, received '${character}'.`,
       );
+      throw new Error(message);
     }
   });
   characters.forEach(([name, character], index) => {
@@ -60,9 +62,10 @@ const validateSyntax = (syntax: TagSyntax) => {
         otherIndex !== index && otherCharacter === character,
     );
     if (clash) {
-      throw new Error(
-        `TagRenderer: '${name}' and '${clash[0]}' must be different characters, both are '${character}'.`,
+      const message = formatMessage(
+        `'${name}' and '${clash[0]}' must be different characters, both are '${character}'.`,
       );
+      throw new Error(message);
     }
   });
 };
@@ -113,29 +116,33 @@ export class TagRenderer {
     tagsToRegister?.forEach((tagToRegister) => {
       const { tagName, aliases = [] } = tagToRegister;
       if (!this.tagNameRegexp.test(tagName)) {
-        console.error(
-          `TagRenderer: Tag with name '${tagName}' contains invalid characters. Tag names may only contain letters, digits, - and _. Not registering tag or its aliases.`,
+        const message = formatMessage(
+          `Tag with name '${tagName}' contains invalid characters. ${tagNameValidCharactersMessage}. Not registering tag or its aliases.`,
         );
+        console.error(message);
         return;
       }
       if (this.tags.has(tagName)) {
-        console.error(
-          `TagRenderer: Tag with name '${tagName}' already registered. Not registering tag or its aliases.`,
+        const message = formatMessage(
+          `Tag with name '${tagName}' already registered. Not registering tag or its aliases.`,
         );
+        console.error(message);
         return;
       }
       this.tags.set(tagName, tagToRegister);
       aliases.forEach((alias) => {
         if (!this.tagNameRegexp.test(alias)) {
-          console.warn(
-            `TagRenderer: Tag with name '${tagName}' is trying to register alias '${alias}', however the alias contains invalid characters. Tag names may only contain letters, digits, - and _. Not registering this alias. The original tag has still been registered.`,
+          const message = formatMessage(
+            `Tag with name '${tagName}' is trying to register alias '${alias}', however the alias contains invalid characters. ${tagNameValidCharactersMessage}. Not registering this alias. The original tag has still been registered.`,
           );
+          console.warn(message);
           return;
         }
         if (this.tags.has(alias)) {
-          console.warn(
-            `TagRenderer: Tag with name '${tagName}' is trying to register alias '${alias}'. This clashes with an existing tag definition and is not being registered. The original tag has still been registered.`,
+          const message = formatMessage(
+            `Tag with name '${tagName}' is trying to register alias '${alias}'. This clashes with an existing tag definition and is not being registered. The original tag has still been registered.`,
           );
+          console.warn(message);
           return;
         }
         const aliasedTag: TagToRegister = {
@@ -232,7 +239,7 @@ export class TagRenderer {
         { accumulatedArray: [], braceDepth: 0 },
       );
     if (braceDepth > 0) {
-      console.warn("Unclosed braces");
+      console.warn(formatMessage("Unclosed braces"));
     }
     return accumulatedArray.map((element) =>
       this.isTagString(element) ? this.splitTag(element) : element,
@@ -241,7 +248,9 @@ export class TagRenderer {
 
   splitTag = (tagString: string): SplitTag => {
     if (!this.isTagString(tagString)) {
-      throw new Error("Attempting to split non-tag");
+      throw new Error(
+        formatMessage(`'${tagString}' is not a tag, so it can't be split.`),
+      );
     }
     const withoutBraces = tagString.slice(1, -1);
     const firstSpace = withoutBraces.indexOf(" ");
