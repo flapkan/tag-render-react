@@ -118,7 +118,7 @@ export class TagRenderer {
     this.tagStart = `${this.openingTagCharacter}${this.tagStartCharacter}`;
 
     this.tagStartRegexp = new RegExp(
-      `${escapeRegExp(this.openingTagCharacter)}${escapeRegExp(this.tagStartCharacter)}${TAG_NAME_PATTERN}(?: |${escapeRegExp(this.closingTagCharacter)})`,
+      `${escapeRegExp(this.openingTagCharacter)}${escapeRegExp(this.tagStartCharacter)}${TAG_NAME_PATTERN}(?: |${escapeRegExp(this.closingTagCharacter)}|$)`,
       "y",
     );
 
@@ -306,10 +306,10 @@ export class TagRenderer {
 
     // The unclosed tag is always the last element: the depth never returned to 0, so nothing after it started a new element.
     // Show its opening character as text and parse the rest again.
-    const unclosed = accumulatedArray.at(-1) ?? "";
+    const unclosed = accumulatedArray[accumulatedArray.length - 1];
     console.warn(
       formatMessage(
-        `Unclosed tag, showing it as text: '${unclosed.slice(0, 30)}'`,
+        `Unclosed tag. Tag characters can be escaped with '${this.escapeCharacter}' (e.g. '${this.escapeCharacter}${this.openingTagCharacter}'). Tag showing as text: '${unclosed.slice(0, 30)}'`,
       ),
     );
     return this.combineAdjacentStrings([

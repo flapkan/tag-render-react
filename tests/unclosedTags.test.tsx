@@ -7,6 +7,7 @@ describe("unclosed tags", () => {
   const renderer = new TagRenderer();
 
   it.each<[string, (string | TagContext<string>)[]]>([
+    ["{@b", ["{@b"]],
     ["{@b x", ["{@b x"]],
     ["start {@b x", ["start {@b x"]],
     ["{@b { x}", ["{@b { x}"]],
@@ -123,4 +124,42 @@ describe("unclosed tags", () => {
       );
     },
   );
+
+  it("should mention escaping tags with default syntax options", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const renderer = new TagRenderer();
+
+    const actual = renderer.render("{@b");
+
+    expect(actual).toBe("{@b");
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "Tag characters can be escaped with '\\' (e.g. '\\{').",
+      ),
+    );
+  });
+
+  it("should mention escaping tags with custom syntax options", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const renderer = new TagRenderer({
+      syntax: {
+        escapeCharacter: "~",
+        openingTagCharacter: "[",
+        tagStartCharacter: "#",
+      },
+    });
+
+    const actual = renderer.render("[#b");
+
+    expect(actual).toBe("[#b");
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "Tag characters can be escaped with '~' (e.g. '~[').",
+      ),
+    );
+  });
 });
