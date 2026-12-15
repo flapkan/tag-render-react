@@ -375,8 +375,10 @@ export class TagRenderer {
       const params = this.renderTagParams(paramsIn);
       const normalisedParams = this.normaliseParams(params);
       const value = this.fallbackFunction({
+        tagName: name,
         params,
         normalisedParams,
+        tagString,
       });
       return this.returnTagStringIfUndefined(value, tagString);
     }
@@ -384,13 +386,23 @@ export class TagRenderer {
     if (registeredTag.renderParams === false) {
       const params = paramsIn;
       const normalisedParams = this.normaliseParams(params);
-      const value = registeredTag.func({ params, normalisedParams });
+      const value = registeredTag.func({
+        tagName: name,
+        params,
+        normalisedParams,
+        tagString,
+      });
       return this.returnTagStringIfUndefined(value, tagString);
     }
 
     const params = this.renderTagParams(paramsIn);
     const normalisedParams = this.normaliseParams(params);
-    const value = registeredTag.func({ params, normalisedParams });
+    const value = registeredTag.func({
+      tagName: name,
+      params,
+      normalisedParams,
+      tagString,
+    });
     return this.returnTagStringIfUndefined(value, tagString);
   };
 

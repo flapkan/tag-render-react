@@ -2,14 +2,19 @@ import type React from "react";
 
 export type RenderedElement = React.ReactElement | string;
 
-interface TagFunctionParamsObject<
+export interface TagContext<
   P extends RenderedElement | string = RenderedElement,
 > {
+  /** The name as called in the text. May be a tag's alias */
+  tagName: string;
   params: P[];
+  /** Lowercase, trimmed and without accents. React elements are replaced with a placeholder */
   normalisedParams: string[];
+  /** The tag's original unrendered text, including its braces */
+  tagString: string;
 }
 export type TagFunction<P extends RenderedElement | string = RenderedElement> =
-  (paramsObject: TagFunctionParamsObject<P>) => RenderedElement | undefined;
+  (context: TagContext<P>) => RenderedElement | undefined;
 
 interface RegisteredTagCommonProperties {
   tagName: string;

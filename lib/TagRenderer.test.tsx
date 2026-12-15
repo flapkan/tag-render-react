@@ -5,6 +5,7 @@ import type {
   TagToRegister,
   SplitTag,
   TagFunction,
+  TagContext,
 } from "./types";
 import { render, within } from "@testing-library/react";
 import { NORMALISED_REACT_ELEMENT_STRING } from "./constants";
@@ -364,8 +365,10 @@ describe("TagRenderer", () => {
 
       expect(value).toBe(expectedValue);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "one",
         params: [],
         normalisedParams: [],
+        tagString: "{@one}",
       });
       expect(oneDuplicate.func).not.toHaveBeenCalled();
 
@@ -405,12 +408,16 @@ describe("TagRenderer", () => {
 
       expect(value).toBe(expectedValue);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "one",
         params: [],
         normalisedParams: [],
+        tagString: "{@one}",
       });
       expect(twoWithAlias.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "two",
         params: [],
         normalisedParams: [],
+        tagString: "{@two}",
       });
 
       expect(warn).toHaveBeenCalledOnce();
@@ -537,20 +544,28 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "one",
         params: [],
         normalisedParams: [],
+        tagString: "{@one}",
       });
       expect(two.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "two",
         params: [],
         normalisedParams: [],
+        tagString: "{@two}",
       });
       expect(three.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "three",
         params: [],
         normalisedParams: [],
+        tagString: "{@three}",
       });
       expect(join.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "join",
         params: ["1", "2", "3"],
         normalisedParams: ["1", "2", "3"],
+        tagString: "{@join {@one}|{@two}|{@three}}",
       });
     });
 
@@ -587,8 +602,10 @@ describe("TagRenderer", () => {
       expect(two.func).not.toHaveBeenCalled();
       expect(three.func).not.toHaveBeenCalled();
       expect(join.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "join",
         params: ["{@one}", "{@two}", "{@three}"],
         normalisedParams: ["{@one}", "{@two}", "{@three}"],
+        tagString: "{@join {@one}|{@two}|{@three}}",
       });
     });
 
@@ -617,10 +634,13 @@ describe("TagRenderer", () => {
       const actual = renderer.render(text);
 
       expect(actual).toBe(expected);
-      expect(fallback).toHaveBeenCalledExactlyOnceWith({
+      const unknownContext: TagContext = {
+        tagName: "unknown",
         params: ["1", "2"],
         normalisedParams: ["1", "2"],
-      });
+        tagString: "{@unknown {@one}|{@two}}",
+      };
+      expect(fallback).toHaveBeenCalledExactlyOnceWith(unknownContext);
     });
 
     it("should normalise params as expected with strings", () => {
@@ -648,14 +668,21 @@ describe("TagRenderer", () => {
       const actual = renderer.render(text);
 
       expect(actual).toBe(expected);
-      expect(score.func).toHaveBeenCalledExactlyOnceWith({
+      const scoreContext: TagContext<string> = {
+        tagName: "score",
         params: ["čöñşťíťùțǐòń", "1"],
         normalisedParams: ["constitution", "1"],
-      });
-      expect(one.func).toHaveBeenCalledExactlyOnceWith({
+        tagString: "{@score čöñşťíťùțǐòń|{@one}}",
+      };
+      expect(score.func).toHaveBeenCalledExactlyOnceWith(scoreContext);
+
+      const oneContext: TagContext<string> = {
+        tagName: "one",
         params: [],
         normalisedParams: [],
-      });
+        tagString: "{@one}",
+      };
+      expect(one.func).toHaveBeenCalledExactlyOnceWith(oneContext);
     });
 
     it("should normalise params as expected with React components", () => {
@@ -686,6 +713,7 @@ describe("TagRenderer", () => {
       renderer.render(text);
 
       expect(score.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "score",
         params: [
           "čöñşťíťùțǐòń",
           expect.objectContaining({
@@ -698,11 +726,14 @@ describe("TagRenderer", () => {
           NORMALISED_REACT_ELEMENT_STRING,
           "1",
         ],
+        tagString: "{@score čöñşťíťùțǐòń|{@b test}|{@one}}",
       });
 
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
+        tagName: "one",
         params: [],
         normalisedParams: [],
+        tagString: "{@one}",
       });
     });
 
@@ -730,12 +761,16 @@ describe("TagRenderer", () => {
       expect(actual).toBe(expected);
       expect(one.func).toHaveBeenCalledTimes(2);
       expect(one.func).toHaveBeenNthCalledWith(1, {
+        tagName: "one",
         params: ["1"],
         normalisedParams: ["1"],
+        tagString: "{@one 1}",
       });
       expect(one.func).toHaveBeenNthCalledWith(2, {
+        tagName: "one",
         params: ["2"],
         normalisedParams: ["2"],
+        tagString: "{@one 2}",
       });
     });
 
@@ -855,6 +890,21 @@ describe("TagRenderer", () => {
       const actual = renderer.render("{@bT first line\nsecond line}");
 
       expect(actual).toBe(expected);
+    });
+
+    it("should pass the name as written when a tag is called by its alias", () => {
+      const bold: TagToRegister = {
+        tagName: "bold",
+        aliases: ["b"],
+        func: vi.fn<TagFunction>().mockReturnValue("B"),
+      };
+      const renderer = new TagRenderer({ tags: [bold] });
+
+      renderer.render("{@b x}");
+
+      expect(bold.func).toHaveBeenCalledWith(
+        expect.objectContaining({ tagName: "b", tagString: "{@b x}" }),
+      );
     });
   });
 
