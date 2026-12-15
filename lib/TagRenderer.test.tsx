@@ -3,7 +3,6 @@ import { TagRenderer } from "./TagRenderer";
 import type {
   FallbackTagFunction,
   TagToRegister,
-  SplitTag,
   TagFunction,
   TagContext,
 } from "./types";
@@ -11,13 +10,13 @@ import { render, within } from "@testing-library/react";
 import { NORMALISED_REACT_ELEMENT_STRING } from "./constants";
 
 const boldTextTag: TagToRegister = {
-  tagName: "boldText",
+  name: "boldText",
   func: ({ params }) => `B(${params.join()})B`,
   aliases: ["bT"],
 };
 
 const boldReactTag: TagToRegister = {
-  tagName: "bold",
+  name: "bold",
   func: ({ params }) => <b>{...params}</b>,
   aliases: ["b"],
 };
@@ -29,7 +28,7 @@ describe("TagRenderer", () => {
       const warn = vi.spyOn(console, "warn");
 
       const string = "Hello {@b World}";
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "Hello ",
         {
           name: "b",
@@ -50,7 +49,7 @@ describe("TagRenderer", () => {
 
       const string =
         "Hello {@b World}. My Proficiency Bonus is {@prof} and words are {@concat one|two}.";
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "Hello ",
         {
           name: "b",
@@ -85,7 +84,7 @@ describe("TagRenderer", () => {
       const warn = vi.spyOn(console, "warn");
 
       const string = "Hello {@b {@mod constitution}}";
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "Hello ",
         {
           name: "b",
@@ -104,7 +103,7 @@ describe("TagRenderer", () => {
     it("should split expression as expected", () => {
       const string = "1 + max(1, {@mod charisma}) + {@classLevel sorcerer}";
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "1 + max(1, ",
         {
           name: "mod",
@@ -128,7 +127,7 @@ describe("TagRenderer", () => {
     it("should not increase braceDepth unless a tag is actually starting", () => {
       const string = "an open brace { and then a {@tag}";
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "an open brace { and then a ",
         { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
       ];
@@ -141,7 +140,7 @@ describe("TagRenderer", () => {
     it("should not decrease braceDepth below 0 and therefore allow closing braces", () => {
       const string = "a close brace } and then a {@tag}";
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "a close brace } and then a ",
         { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
       ];
@@ -154,7 +153,7 @@ describe("TagRenderer", () => {
     it("should correctly split a tag within braces", () => {
       const string = "{ {@tag} }";
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "{ ",
         { name: "tag", params: [], normalisedParams: [], tagString: "{@tag}" },
         " }",
@@ -168,7 +167,7 @@ describe("TagRenderer", () => {
     it("should correctly split a tag that contains braces", () => {
       const string = "{@tag if (x) { y }}";
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         {
           name: "tag",
           params: ["if (x) { y }"],
@@ -200,7 +199,7 @@ describe("TagRenderer", () => {
     it("should split a valid tag inside a tag with an invalid name", () => {
       const string = "{@ {@b x}}";
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "{@ ",
         {
           name: "b",
@@ -218,7 +217,7 @@ describe("TagRenderer", () => {
     it("should split a tag whose params span more than one line", () => {
       const string = "{@b first line\nsecond line}";
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         {
           name: "b",
           params: ["first line\nsecond line"],
@@ -236,7 +235,7 @@ describe("TagRenderer", () => {
     const renderer = new TagRenderer();
     it("should return expected object with no params", () => {
       const tag = "{@prof}";
-      const expected: SplitTag = {
+      const expected: TagContext<string> = {
         name: "prof",
         params: [],
         normalisedParams: [],
@@ -249,7 +248,7 @@ describe("TagRenderer", () => {
 
     it("should return expected object with single param", () => {
       const tag = "{@score wisdom}";
-      const expected: SplitTag = {
+      const expected: TagContext<string> = {
         name: "score",
         params: ["wisdom"],
         normalisedParams: ["wisdom"],
@@ -262,7 +261,7 @@ describe("TagRenderer", () => {
 
     it("should return expected normalised params with single param with spaces around the param", () => {
       const tag = "{@score    wisdom   }";
-      const expected: SplitTag = {
+      const expected: TagContext<string> = {
         name: "score",
         params: ["   wisdom   "],
         normalisedParams: ["wisdom"],
@@ -275,7 +274,7 @@ describe("TagRenderer", () => {
 
     it("should return expected normalised params with single param with accented characters", () => {
       const tag = "{@score čöñşťíťùțǐòń}";
-      const expected: SplitTag = {
+      const expected: TagContext<string> = {
         name: "score",
         params: ["čöñşťíťùțǐòń"],
         normalisedParams: ["constitution"],
@@ -288,7 +287,7 @@ describe("TagRenderer", () => {
 
     it("should return expected object with multiple params", () => {
       const tag = "{@source PHB|123}";
-      const expected: SplitTag = {
+      const expected: TagContext<string> = {
         name: "source",
         params: ["PHB", "123"],
         normalisedParams: ["phb", "123"],
@@ -301,7 +300,7 @@ describe("TagRenderer", () => {
 
     it("should return expected object with empty first parameter", () => {
       const tag = "{@show |a}";
-      const expected: SplitTag = {
+      const expected: TagContext<string> = {
         name: "show",
         params: ["", "a"],
         normalisedParams: ["", "a"],
@@ -314,7 +313,7 @@ describe("TagRenderer", () => {
 
     it("should have empty params array if the tag has no parameters but does have trailing spaces", () => {
       const tag = "{@show     }";
-      const expected: SplitTag = {
+      const expected: TagContext<string> = {
         name: "show",
         params: [],
         normalisedParams: [],
@@ -350,15 +349,15 @@ describe("TagRenderer", () => {
       expect(actual).toEqual(expected);
     });
 
-    it("should not register duplicate tagName tags", () => {
+    it("should not register duplicate name tags", () => {
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn().mockReturnValue("1"),
       };
       const oneDuplicate: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn().mockReturnValue("2"),
       };
 
@@ -378,7 +377,7 @@ describe("TagRenderer", () => {
 
       expect(value).toBe(expectedValue);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "one",
+        name: "one",
         params: [],
         normalisedParams: [],
         tagString: "{@one}",
@@ -392,15 +391,15 @@ describe("TagRenderer", () => {
       );
     });
 
-    it("should not register duplicate tagName when alias clashes", () => {
+    it("should not register duplicate name when alias clashes", () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn().mockReturnValue("1"),
       };
       const twoWithAlias: TagToRegister = {
-        tagName: "two",
+        name: "two",
         func: vi.fn().mockReturnValue("2"),
         aliases: ["one"],
       };
@@ -421,13 +420,13 @@ describe("TagRenderer", () => {
 
       expect(value).toBe(expectedValue);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "one",
+        name: "one",
         params: [],
         normalisedParams: [],
         tagString: "{@one}",
       });
       expect(twoWithAlias.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "two",
+        name: "two",
         params: [],
         normalisedParams: [],
         tagString: "{@two}",
@@ -442,7 +441,7 @@ describe("TagRenderer", () => {
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
       const badTag: TagToRegister = {
-        tagName: "A bad tag name",
+        name: "A bad tag name",
         func: vi.fn(),
       };
 
@@ -463,7 +462,7 @@ describe("TagRenderer", () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
       const badAlias: TagToRegister = {
-        tagName: "goodName",
+        name: "goodName",
         func: vi.fn(),
         aliases: ["bad alias"],
       };
@@ -476,6 +475,46 @@ describe("TagRenderer", () => {
       expect(warn).toHaveBeenCalledWith(expect.stringContaining("'bad alias'"));
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("invalid characters"),
+      );
+    });
+
+    it("should log an error for tags that do not have a 'name' property", () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const tagWithNoName = {
+        func: vi.fn(),
+      };
+
+      // @ts-expect-error: Intentionally passing tag with no 'name' property
+      const renderer = new TagRenderer({ tags: [tagWithNoName] });
+
+      expect(renderer.availableTags).toEqual([]);
+
+      expect(error).toHaveBeenCalledOnce();
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("Tag is missing a 'name'"),
+      );
+    });
+
+    it("should log an error for tags registered with old tag name property 'tagName'", () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const tagWithTagNameProperty = {
+        tagName: "tagWithTagNameProperty",
+        func: vi.fn(),
+      };
+
+      // @ts-expect-error: Intentionally passing tag with 'tagName' property
+      const renderer = new TagRenderer({ tags: [tagWithTagNameProperty] });
+
+      expect(renderer.availableTags).toEqual([]);
+
+      expect(error).toHaveBeenCalledOnce();
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("Tag is missing a 'name'"),
+      );
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("'tagName' was renamed"),
       );
     });
   });
@@ -530,19 +569,19 @@ describe("TagRenderer", () => {
 
     it("should call tags with expected parameters", () => {
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn<TagFunction>().mockReturnValue("1"),
       };
       const two: TagToRegister = {
-        tagName: "two",
+        name: "two",
         func: vi.fn<TagFunction>().mockReturnValue("2"),
       };
       const three: TagToRegister = {
-        tagName: "three",
+        name: "three",
         func: vi.fn<TagFunction>().mockReturnValue("3"),
       };
       const join: TagToRegister = {
-        tagName: "join",
+        name: "join",
         func: vi
           .fn<TagFunction>()
           .mockImplementation(({ params }) => params.join(", ")),
@@ -557,25 +596,25 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "one",
+        name: "one",
         params: [],
         normalisedParams: [],
         tagString: "{@one}",
       });
       expect(two.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "two",
+        name: "two",
         params: [],
         normalisedParams: [],
         tagString: "{@two}",
       });
       expect(three.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "three",
+        name: "three",
         params: [],
         normalisedParams: [],
         tagString: "{@three}",
       });
       expect(join.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "join",
+        name: "join",
         params: ["1", "2", "3"],
         normalisedParams: ["1", "2", "3"],
         tagString: "{@join {@one}|{@two}|{@three}}",
@@ -584,19 +623,19 @@ describe("TagRenderer", () => {
 
     it("should not call functions if tag has 'renderParams' as false", () => {
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn().mockReturnValue("1"),
       };
       const two: TagToRegister = {
-        tagName: "two",
+        name: "two",
         func: vi.fn().mockReturnValue("2"),
       };
       const three: TagToRegister = {
-        tagName: "three",
+        name: "three",
         func: vi.fn().mockReturnValue("3"),
       };
       const join: TagToRegister = {
-        tagName: "join",
+        name: "join",
         func: vi
           .fn<TagFunction<string>>()
           .mockImplementation(({ params }) => params.join(", ")),
@@ -615,7 +654,7 @@ describe("TagRenderer", () => {
       expect(two.func).not.toHaveBeenCalled();
       expect(three.func).not.toHaveBeenCalled();
       expect(join.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "join",
+        name: "join",
         params: ["{@one}", "{@two}", "{@three}"],
         normalisedParams: ["{@one}", "{@two}", "{@three}"],
         tagString: "{@join {@one}|{@two}|{@three}}",
@@ -628,11 +667,11 @@ describe("TagRenderer", () => {
         .mockImplementation(({ params }) => `Fallback: ${params.join(", ")}`);
 
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn().mockReturnValue("1"),
       };
       const two: TagToRegister = {
-        tagName: "two",
+        name: "two",
         func: vi.fn().mockReturnValue("2"),
       };
 
@@ -648,7 +687,7 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
       const unknownContext: TagContext = {
-        tagName: "unknown",
+        name: "unknown",
         params: ["1", "2"],
         normalisedParams: ["1", "2"],
         tagString: "{@unknown {@one}|{@two}}",
@@ -658,7 +697,7 @@ describe("TagRenderer", () => {
 
     it("should normalise params as expected with strings", () => {
       const score: TagToRegister = {
-        tagName: "score",
+        name: "score",
         func: vi
           .fn()
           .mockImplementation(
@@ -667,7 +706,7 @@ describe("TagRenderer", () => {
           ),
       };
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn().mockReturnValue("1"),
       };
 
@@ -682,7 +721,7 @@ describe("TagRenderer", () => {
 
       expect(actual).toBe(expected);
       const scoreContext: TagContext<string> = {
-        tagName: "score",
+        name: "score",
         params: ["čöñşťíťùțǐòń", "1"],
         normalisedParams: ["constitution", "1"],
         tagString: "{@score čöñşťíťùțǐòń|{@one}}",
@@ -690,7 +729,7 @@ describe("TagRenderer", () => {
       expect(score.func).toHaveBeenCalledExactlyOnceWith(scoreContext);
 
       const oneContext: TagContext<string> = {
-        tagName: "one",
+        name: "one",
         params: [],
         normalisedParams: [],
         tagString: "{@one}",
@@ -700,7 +739,7 @@ describe("TagRenderer", () => {
 
     it("should normalise params as expected with React components", () => {
       const score: TagToRegister = {
-        tagName: "score",
+        name: "score",
         func: vi
           .fn()
           .mockImplementation(({ normalisedParams }) => (
@@ -708,12 +747,12 @@ describe("TagRenderer", () => {
           )),
       };
       const bold: TagToRegister = {
-        tagName: "bold",
+        name: "bold",
         func: ({ params: params }) => <b>{...params}</b>,
         aliases: ["b"],
       };
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn().mockReturnValue("1"),
       };
 
@@ -726,7 +765,7 @@ describe("TagRenderer", () => {
       renderer.render(text);
 
       expect(score.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "score",
+        name: "score",
         params: [
           "čöñşťíťùțǐòń",
           expect.objectContaining({
@@ -743,7 +782,7 @@ describe("TagRenderer", () => {
       });
 
       expect(one.func).toHaveBeenCalledExactlyOnceWith({
-        tagName: "one",
+        name: "one",
         params: [],
         normalisedParams: [],
         tagString: "{@one}",
@@ -758,7 +797,7 @@ describe("TagRenderer", () => {
         return;
       };
       const one: TagToRegister = {
-        tagName: "one",
+        name: "one",
         func: vi.fn<TagFunction>().mockImplementation(mockFunction),
       };
 
@@ -774,13 +813,13 @@ describe("TagRenderer", () => {
       expect(actual).toBe(expected);
       expect(one.func).toHaveBeenCalledTimes(2);
       expect(one.func).toHaveBeenNthCalledWith(1, {
-        tagName: "one",
+        name: "one",
         params: ["1"],
         normalisedParams: ["1"],
         tagString: "{@one 1}",
       });
       expect(one.func).toHaveBeenNthCalledWith(2, {
-        tagName: "one",
+        name: "one",
         params: ["2"],
         normalisedParams: ["2"],
         tagString: "{@one 2}",
@@ -802,7 +841,7 @@ describe("TagRenderer", () => {
 
     it("should preserve rendered elements when re-rendering the same text", () => {
       const renderer = new TagRenderer({
-        tags: [{ tagName: "input", func: () => <input /> }, boldReactTag],
+        tags: [{ name: "input", func: () => <input /> }, boldReactTag],
       });
       const text = "Name: {@input} {@b test text}";
 
@@ -818,7 +857,7 @@ describe("TagRenderer", () => {
       const renderer = new TagRenderer({
         tags: [
           {
-            tagName: "input",
+            name: "input",
             renderParams: false,
             func: ({ params: [label] }) => (
               <input key={`input-${label}`} aria-label={label} />
@@ -845,7 +884,7 @@ describe("TagRenderer", () => {
     it("should render tag as expected when string contains bare opening or closing braces", () => {
       const renderer = new TagRenderer({
         tags: [
-          { tagName: "tag", func: ({ params }) => `tag: ${params.join(", ")}` },
+          { name: "tag", func: ({ params }) => `tag: ${params.join(", ")}` },
         ],
       });
 
@@ -907,7 +946,7 @@ describe("TagRenderer", () => {
 
     it("should pass the name as written when a tag is called by its alias", () => {
       const bold: TagToRegister = {
-        tagName: "bold",
+        name: "bold",
         aliases: ["b"],
         func: vi.fn<TagFunction>().mockReturnValue("B"),
       };
@@ -916,7 +955,7 @@ describe("TagRenderer", () => {
       renderer.render("{@b x}");
 
       expect(bold.func).toHaveBeenCalledWith(
-        expect.objectContaining({ tagName: "b", tagString: "{@b x}" }),
+        expect.objectContaining({ name: "b", tagString: "{@b x}" }),
       );
     });
   });
@@ -932,7 +971,7 @@ describe("TagRenderer", () => {
     it("should split tags written with custom characters", () => {
       const renderer = new TagRenderer({ syntax: squareSyntax });
 
-      const expected: (string | SplitTag)[] = [
+      const expected: (string | TagContext<string>)[] = [
         "Hello ",
         {
           name: "concat",

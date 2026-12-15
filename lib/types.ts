@@ -6,7 +6,7 @@ export interface TagContext<
   P extends RenderedElement | string = RenderedElement,
 > {
   /** The name as called in the text. May be a tag's alias */
-  tagName: string;
+  name: string;
   params: P[];
   /** Lowercase, trimmed and without accents. React elements are replaced with a placeholder */
   normalisedParams: string[];
@@ -17,7 +17,7 @@ export type TagFunction<P extends RenderedElement | string = RenderedElement> =
   (context: TagContext<P>) => RenderedElement | undefined;
 
 interface RegisteredTagCommonProperties {
-  tagName: string;
+  name: string;
   aliases?: string[];
 }
 
@@ -55,9 +55,5 @@ export interface SplitStringWithBraceDepth {
   braceDepth: number;
 }
 
-export interface SplitTag {
-  name: string;
-  params: string[];
-  normalisedParams: string[];
-  tagString: string;
-}
+/** @deprecated Use `TagContext<string>` */
+export type SplitTag = TagContext<string>;

@@ -23,8 +23,8 @@ import type {
   RegisteredTag,
   RenderedElement,
   SplitStringWithBraceDepth,
-  SplitTag,
   TagSyntax,
+  TagContext,
 } from "./types";
 import {
   DEFAULT_TAG_SYNTAX,
@@ -121,7 +121,19 @@ export class TagRenderer {
     this.tagNameRegexp = new RegExp(`^${TAG_NAME_PATTERN}$`);
 
     tagsToRegister?.forEach((tagToRegister) => {
-      const { tagName, aliases = [] } = tagToRegister;
+      const { name: tagName, aliases = [] } = tagToRegister;
+      if (typeof tagName !== "string") {
+        const hint =
+          "tagName" in tagToRegister
+            ? " 'tagName' was renamed to 'name' in 2.0."
+            : "";
+        console.error(
+          formatMessage(
+            `Tag is missing a 'name'.${hint} Not registering tag or its aliases.`,
+          ),
+        );
+        return;
+      }
       if (!this.tagNameRegexp.test(tagName)) {
         const message = formatMessage(
           `Tag with name '${tagName}' contains invalid characters. ${tagNameValidCharactersMessage}. Not registering tag or its aliases.`,
@@ -258,7 +270,7 @@ export class TagRenderer {
     );
   };
 
-  splitTag = (tagString: string): SplitTag => {
+  splitTag = (tagString: string): TagContext<string> => {
     if (!this.isTagString(tagString)) {
       throw new Error(
         formatMessage(`'${tagString}' is not a tag, so it can't be split.`),
@@ -368,17 +380,22 @@ export class TagRenderer {
     return value;
   };
 
-  private processTag = ({ name, params: paramsIn, tagString }: SplitTag) => {
+  private processTag = ({
+    name,
+    params: unrenderedParams,
+    normalisedParams: unrenderedNormalisedParams,
+    tagString,
+  }: TagContext<string>) => {
     const registeredTag = this.tags.get(name);
 
     if (!registeredTag) {
       if (!this.fallbackFunction) {
         return tagString;
       }
-      const params = this.renderTagParams(paramsIn);
+      const params = this.renderTagParams(unrenderedParams);
       const normalisedParams = this.normaliseParams(params);
       const value = this.fallbackFunction({
-        tagName: name,
+        name,
         params,
         normalisedParams,
         tagString,
@@ -387,10 +404,10 @@ export class TagRenderer {
     }
 
     if (registeredTag.renderParams === false) {
-      const params = paramsIn;
-      const normalisedParams = this.normaliseParams(params);
+      const params = unrenderedParams;
+      const normalisedParams = unrenderedNormalisedParams;
       const value = registeredTag.func({
-        tagName: name,
+        name,
         params,
         normalisedParams,
         tagString,
@@ -398,10 +415,10 @@ export class TagRenderer {
       return this.returnTagStringIfUndefined(value, tagString);
     }
 
-    const params = this.renderTagParams(paramsIn);
+    const params = this.renderTagParams(unrenderedParams);
     const normalisedParams = this.normaliseParams(params);
     const value = registeredTag.func({
-      tagName: name,
+      name,
       params,
       normalisedParams,
       tagString,
@@ -410,7 +427,7 @@ export class TagRenderer {
   };
 
   private substituteTags = (
-    splitArray: (string | SplitTag)[],
+    splitArray: (string | TagContext<string>)[],
   ): RenderedElement[] => {
     return splitArray.map((element) => {
       if (typeof element !== "string") {

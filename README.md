@@ -6,7 +6,7 @@ Renders text, interpreting tags as strings or React components.
 
 ```tsx
 const boldTag = {
-  tagName: "bold",
+  name: "bold",
   func: ({ params }) => <b>{...params}</b>,
   aliases: ["b"],
 } satisfies TagToRegister;
@@ -54,7 +54,7 @@ To avoid this, set a `key` on the element returned by the tag function:
 
 ```tsx
 const inputTag = {
-  tagName: "input",
+  name: "input",
   renderParams: false,
   func: ({ params: [name] }) => <input key={`input-${name}`} name={name} />,
 } satisfies TagToRegister;
