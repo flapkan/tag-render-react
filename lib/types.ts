@@ -48,6 +48,8 @@ export interface TagSyntax {
   closingTagCharacter: string;
   /** Separates params. Default `|` */
   paramDelimiterCharacter: string;
+  /** Placed before the opening, closing, param delimiter or escape character to write it literally. Default `\` */
+  escapeCharacter: string;
 }
 
 export interface SplitStringWithBraceDepth {

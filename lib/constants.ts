@@ -10,6 +10,7 @@ export const DEFAULT_TAG_SYNTAX: Readonly<TagSyntax> = Object.freeze({
   tagStartCharacter: "@",
   closingTagCharacter: "}",
   paramDelimiterCharacter: "|",
+  escapeCharacter: "\\",
 });
 
 export const NORMALISED_REACT_ELEMENT_STRING =

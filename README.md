@@ -28,7 +28,7 @@ const renderedText = tagRenderer.render("{@b Text to display as bold}");
 
 ## Custom syntax
 
-Tags are written as `{@name param|param}` by default. Any of the four characters can be changed, and those left out keep their defaults:
+Tags are written as `{@name param|param}` by default, with `\` as the escape character. Any of these five characters can be changed, and those left out keep their defaults:
 
 ```ts
 const tagRenderer = new TagRenderer({
@@ -38,13 +38,34 @@ const tagRenderer = new TagRenderer({
     tagStartCharacter: "#",
     closingTagCharacter: "]",
     paramDelimiterCharacter: ";",
+    escapeCharacter: "~",
   },
 });
 
 tagRenderer.render("[#b Text to display as bold]");
 ```
 
-Each must be a single character that isn't whitespace, and all four must be different. Characters made of two UTF-16 code units, such as most emoji, aren't supported. The constructor throws an error if these rules are broken.
+Each must be a single character that isn't whitespace, and all five must be different. Characters made of two UTF-16 code units, such as most emoji, aren't supported. The constructor throws an error if these rules are broken.
+
+## Escaping
+
+To write a syntax character as text, put a backslash before it:
+
+- `\{` shows `{`
+- `\}` shows `}`
+- `\|` shows `|`, and inside a tag it doesn't start a new param
+- `\\` shows `\`
+
+```ts
+tagRenderer.render(String.raw`Write \{@b text} for bold, or {@b a\|b}`);
+// "Write {@b text} for bold, or " followed by <b>a|b</b>
+```
+
+A backslash before any other character is shown as written, so text such as `C:\Users` is unaffected. Plain braces that are balanced inside a tag don't need escaping: `{@code if (x) { y }}` is one tag.
+
+With a custom `escapeCharacter`, use that in place of the backslash. In a JavaScript string, a backslash must itself be doubled (`"\\{"`), or use `String.raw` as above.
+
+Tag functions receive `params` and `normalisedParams` with the escapes removed. `tagString` is the original text, with them kept. `splitByTags` and `splitTag` also return text as written, escapes included.
 
 ## Stateful components
 

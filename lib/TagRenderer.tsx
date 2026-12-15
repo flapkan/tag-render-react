@@ -76,8 +76,10 @@ export class TagRenderer {
   private readonly tagStart: string;
   private readonly closingTagCharacter: string;
   private readonly paramDelimiterCharacter: string;
+  private readonly escapeCharacter: string;
   private readonly tagNameRegexp: RegExp;
   private readonly tagStartRegexp: RegExp;
+  private readonly escapeSequenceRegexp: RegExp;
 
   private tags: Map<string, RegisteredTag> = new Map();
   private fallbackFunction?: FallbackTagFunction;
@@ -103,12 +105,15 @@ export class TagRenderer {
       paramDelimiterCharacter:
         customSyntax?.paramDelimiterCharacter ??
         DEFAULT_TAG_SYNTAX.paramDelimiterCharacter,
+      escapeCharacter:
+        customSyntax?.escapeCharacter ?? DEFAULT_TAG_SYNTAX.escapeCharacter,
     };
     validateSyntax(syntax);
     this.openingTagCharacter = syntax.openingTagCharacter;
     this.tagStartCharacter = syntax.tagStartCharacter;
     this.closingTagCharacter = syntax.closingTagCharacter;
     this.paramDelimiterCharacter = syntax.paramDelimiterCharacter;
+    this.escapeCharacter = syntax.escapeCharacter;
 
     this.tagStart = `${this.openingTagCharacter}${this.tagStartCharacter}`;
 
@@ -118,6 +123,17 @@ export class TagRenderer {
     );
 
     this.tagNameRegexp = new RegExp(`^${TAG_NAME_PATTERN}$`);
+
+    const escapableCharacters = [
+      this.openingTagCharacter,
+      this.closingTagCharacter,
+      this.paramDelimiterCharacter,
+      this.escapeCharacter,
+    ];
+    this.escapeSequenceRegexp = new RegExp(
+      `${escapeRegExp(this.escapeCharacter)}(${escapableCharacters.map(escapeRegExp).join("|")})`,
+      "g",
+    );
 
     tagsToRegister?.forEach((tagToRegister) => {
       const { name: tagName, aliases = [] } = tagToRegister;
@@ -187,10 +203,25 @@ export class TagRenderer {
     return [str];
   };
 
+  private countEscapesBefore = (text: string, index: number): number =>
+    index > 0 && text[index - 1] === this.escapeCharacter
+      ? 1 + this.countEscapesBefore(text, index - 1)
+      : 0;
+
+  /** Whether the character at index is written literally. Pairs of escape characters are literal escape characters, so it's escaped when an odd number come directly before it. */
+  private isEscapedAt = (text: string, index: number) =>
+    this.countEscapesBefore(text, index) % 2 === 1;
+
+  /** Removes the escape character from each escape sequence. Other escape characters are kept as written. */
+  private removeEscapes = (text: string) =>
+    text.replace(this.escapeSequenceRegexp, "$1");
+
   private isTagString = (text: string) => {
     this.tagStartRegexp.lastIndex = 0;
     return (
-      this.tagStartRegexp.test(text) && text.endsWith(this.closingTagCharacter)
+      this.tagStartRegexp.test(text) &&
+      text.endsWith(this.closingTagCharacter) &&
+      !this.isEscapedAt(text, text.length - 1)
     );
   };
 
@@ -223,8 +254,9 @@ export class TagRenderer {
           array,
         ): SplitStringWithBraceDepth => {
           const nextCharacter = array[index + 1];
+          const isEscaped = this.isEscapedAt(stringToSplit, index);
 
-          if (character === this.openingTagCharacter) {
+          if (character === this.openingTagCharacter && !isEscaped) {
             this.tagStartRegexp.lastIndex = index;
             const isTagStart = this.tagStartRegexp.test(stringToSplit);
             return {
@@ -237,7 +269,11 @@ export class TagRenderer {
             };
           }
 
-          if (character === this.closingTagCharacter && braceDepth > 0) {
+          if (
+            character === this.closingTagCharacter &&
+            !isEscaped &&
+            braceDepth > 0
+          ) {
             const newBraceDepth = braceDepth - 1;
             return {
               accumulatedArray: handleClosingTagCharacter(
@@ -328,8 +364,11 @@ export class TagRenderer {
         (
           { accumulatedArray, braceDepth },
           character,
+          index,
         ): SplitStringWithBraceDepth => {
-          if (character === this.openingTagCharacter) {
+          const isEscaped = this.isEscapedAt(paramString, index);
+
+          if (character === this.openingTagCharacter && !isEscaped) {
             return {
               accumulatedArray: this.appendToLastElement(
                 accumulatedArray,
@@ -338,7 +377,7 @@ export class TagRenderer {
               braceDepth: braceDepth + 1,
             };
           }
-          if (character === this.closingTagCharacter) {
+          if (character === this.closingTagCharacter && !isEscaped) {
             return {
               accumulatedArray: this.appendToLastElement(
                 accumulatedArray,
@@ -347,7 +386,11 @@ export class TagRenderer {
               braceDepth: braceDepth - 1,
             };
           }
-          if (character === this.paramDelimiterCharacter && braceDepth === 0) {
+          if (
+            character === this.paramDelimiterCharacter &&
+            !isEscaped &&
+            braceDepth === 0
+          ) {
             return {
               accumulatedArray: this.startNewElement(accumulatedArray, ""),
               braceDepth,
@@ -372,7 +415,7 @@ export class TagRenderer {
       if (element.includes(this.tagStart)) {
         return this.renderToArray(element);
       }
-      return element;
+      return this.removeEscapes(element);
     });
 
   private normaliseParams = (params: RenderedElement[]): string[] =>
@@ -388,7 +431,7 @@ export class TagRenderer {
     tagString: string,
   ) => {
     if (value === undefined) {
-      return tagString;
+      return this.removeEscapes(tagString);
     }
     return value;
   };
@@ -396,14 +439,13 @@ export class TagRenderer {
   private processTag = ({
     name,
     params: unrenderedParams,
-    normalisedParams: unrenderedNormalisedParams,
     tagString,
   }: TagContext<string>) => {
     const registeredTag = this.tags.get(name);
 
     if (!registeredTag) {
       if (!this.fallbackFunction) {
-        return tagString;
+        return this.removeEscapes(tagString);
       }
       const params = this.renderTagParams(unrenderedParams);
       const normalisedParams = this.normaliseParams(params);
@@ -417,8 +459,8 @@ export class TagRenderer {
     }
 
     if (registeredTag.renderParams === false) {
-      const params = unrenderedParams;
-      const normalisedParams = unrenderedNormalisedParams;
+      const params = unrenderedParams.map(this.removeEscapes);
+      const normalisedParams = this.normaliseParams(params);
       const value = registeredTag.func({
         name,
         params,
@@ -446,7 +488,7 @@ export class TagRenderer {
       if (typeof element !== "string") {
         return this.processTag(element);
       }
-      return element;
+      return this.removeEscapes(element);
     });
   };
 
